@@ -47,7 +47,7 @@ the state changes (and the current state at once):
 | `workspaces[].visible` | shown on some output |
 | `workspaces[].windows` | how many windows it has |
 | `workspaces[].layout` | the layout's description |
-| `workspaces[].extra` | not in the configured workspaces (the scratchpads' `NSP`, minimised windows' `hidden`): bars usually skip these |
+| `workspaces[].extra` | one of the window manager's own, not yours (the scratchpads' `NSP`, minimised windows' `hidden`): bars usually skip these. Workspaces added at run time ([`DynamicWorkspaces`](modules/actions/DynamicWorkspaces.md)) are yours: they come after the configured ones, not extra |
 | `focused_output` | the focused output's connector name |
 | `title`, `app_id` | of the focused window, or `null` |
 | `keyboard_layout` | the active xkb layout's name |

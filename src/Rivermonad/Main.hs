@@ -35,7 +35,7 @@ import Rivermonad.Recompile
 import Rivermonad.Shadows (shadowRgb)
 import Rivermonad.Status (runStatusClient)
 import Rivermonad.IPC (publishActionsIPC, publishIPC, publishWindowsIPC, runIPCClient, startIPCServer)
-import Rivermonad.Operations (queue)
+import Rivermonad.Operations (queue, initialWorkspaces)
 import qualified Rivermonad.StackSet as W
 import Rivermonad.Wayland.Protocol
 import Rivermonad.Wayland.Wire
@@ -179,7 +179,7 @@ runWM cfg = do
                     , ipcPublish = maybe (const (pure ())) publishIPC ipcSrv
                     , ipcPublishWindows = maybe (const (pure ())) publishWindowsIPC ipcSrv }
       ws0 = applyRestoredLayouts (layoutHook cfg) (rsLayouts restored)
-              (W.new (layoutHook cfg) (workspaces cfg) [SD nullObject (Rectangle 0 0 0 0)])
+              (W.new (layoutHook cfg) (initialWorkspaces (workspaces cfg) (rsExt restored)) [SD nullObject (Rectangle 0 0 0 0)])
       st0 = XState
         { windowset = ws0, windowInfo = M.empty, outputs = M.empty, seats = M.empty
         , keyActions = M.empty, pointerActions = M.empty, pending = [], newWindows = []
@@ -193,7 +193,8 @@ runWM cfg = do
         , registryGlobals = M.fromList [ (n, (i, v)) | (n, i, v) <- globalsList ]
         , loggingOut = Nothing, layerDefault = Nothing
         , inputDevices = M.empty, xkbKeyboards = M.empty, libinputDevices = M.empty
-        , keymapState = NoKeymap, shadowMap = M.empty, retiredBuffers = S.empty }
+        , keymapState = NoKeymap, shadowMap = M.empty, retiredBuffers = S.empty
+        , tabBars = M.empty, tabDecos = M.empty }
 
   debug <- maybe False (`notElem` ["", "0"]) <$> lookupEnv "RIVERMONAD_DEBUG"
   r <- E.try (runX xconf st0 (mainLoop debug c ch))

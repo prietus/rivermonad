@@ -128,3 +128,101 @@ int rivermonad_shadow_fd(int box_w, int box_h, int radius, int dx, int dy,
     munmap(px, size);
     return fd;
 }
+
+/* ------------------------------------------------------------------------
+ * Tab bars (Rivermonad.Layout.Tabbed), drawn with cairo and pango. */
+#include <cairo.h>
+#include <pango/pangocairo.h>
+
+static int hexval(char c)
+{
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    return -1;
+}
+
+/* "#rrggbb" or "#rrggbbaa"; opaque black if it does not parse. */
+static void set_colour(cairo_t *cr, const char *s)
+{
+    double v[4] = {0, 0, 0, 1};
+    size_t n = s ? strlen(s) : 0;
+    if (n == 7 || n == 9) {
+        for (size_t i = 0; i < (n - 1) / 2; i++) {
+            int a = hexval(s[1 + 2 * i]), b = hexval(s[2 + 2 * i]);
+            if (a < 0 || b < 0) { v[0] = v[1] = v[2] = 0; v[3] = 1; break; }
+            v[i] = (a * 16 + b) / 255.0;
+        }
+    }
+    cairo_set_source_rgba(cr, v[0], v[1], v[2], v[3]);
+}
+
+/* Draw a bar of `ntabs` tabs, `width` x `height` logical pixels, into a
+ * memfd holding premultiplied ARGB32 of (width*scale) x (height*scale).
+ * `titles` holds the titles one after another, each NUL-terminated (UTF-8).
+ * `colours` are six strings: background, text and border of the active
+ * tab, then of the others. Returns the fd, or -1. */
+int rivermonad_tabs_fd(int width, int height, int scale, int ntabs, int active,
+                       const char *titles, const char *font, const char *const *colours)
+{
+    if (width <= 0 || height <= 0 || scale <= 0 || ntabs <= 0) return -1;
+    int w = width * scale, h = height * scale;
+    int stride = cairo_format_stride_for_width(CAIRO_FORMAT_ARGB32, w);
+    if (stride != w * 4) return -1;
+    size_t size = (size_t)stride * (size_t)h;
+
+    int fd = memfd_create("rivermonad-tabs", MFD_CLOEXEC | MFD_ALLOW_SEALING);
+    if (fd < 0) return -1;
+    if (ftruncate(fd, (off_t)size) < 0) { close(fd); return -1; }
+    unsigned char *px = mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+    if (px == MAP_FAILED) { close(fd); return -1; }
+
+    cairo_surface_t *surf = cairo_image_surface_create_for_data(px, CAIRO_FORMAT_ARGB32, w, h, stride);
+    cairo_t *cr = cairo_create(surf);
+    cairo_scale(cr, scale, scale);
+
+    PangoLayout *layout = pango_cairo_create_layout(cr);
+    PangoFontDescription *desc = pango_font_description_from_string(nz(font) ? font : "sans 10");
+    pango_layout_set_font_description(layout, desc);
+    pango_font_description_free(desc);
+    pango_layout_set_ellipsize(layout, PANGO_ELLIPSIZE_END);
+    pango_layout_set_alignment(layout, PANGO_ALIGN_CENTER);
+    pango_layout_set_single_paragraph_mode(layout, TRUE);
+
+    const char *title = titles;
+    const int pad = 8;
+    for (int i = 0; i < ntabs; i++) {
+        int x0 = (int)((long)width * i / ntabs);
+        int x1 = (int)((long)width * (i + 1) / ntabs);
+        int tw = x1 - x0;
+        const char *const *c = colours + (i == active ? 0 : 3);
+
+        set_colour(cr, c[0]);
+        cairo_rectangle(cr, x0, 0, tw, height);
+        cairo_fill(cr);
+        /* a one pixel frame, inside the tab */
+        set_colour(cr, c[2]);
+        cairo_set_line_width(cr, 1);
+        cairo_rectangle(cr, x0 + 0.5, 0.5, tw - 1, height - 1);
+        cairo_stroke(cr);
+
+        if (tw > 2 * pad) {
+            int tx, ty;
+            pango_layout_set_text(layout, title ? title : "", -1);
+            pango_layout_set_width(layout, (tw - 2 * pad) * PANGO_SCALE);
+            pango_layout_get_pixel_size(layout, &tx, &ty);
+            (void)tx;
+            set_colour(cr, c[1]);
+            cairo_move_to(cr, x0 + pad, (height - ty) / 2.0);
+            pango_cairo_show_layout(cr, layout);
+        }
+        if (title) title += strlen(title) + 1;
+    }
+
+    g_object_unref(layout);
+    cairo_destroy(cr);
+    cairo_surface_flush(surf);
+    cairo_surface_destroy(surf);
+    munmap(px, size);
+    return fd;
+}

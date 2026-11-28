@@ -38,6 +38,10 @@ They understand these messages, sent with `sendMessage`:
 | [ResizableTile](modules/layout/ResizableTile.md) | `ResizableTall`: also resize windows vertically in their column |
 | [BinarySpacePartition](modules/layout/BinarySpacePartition.md) | `emptyBSP`: each window splits the focused one, like bspwm |
 | [TwoPane](modules/layout/TwoPane.md) | `TwoPane`: the master and the focused window side by side |
+| [Tabbed](modules/layout/Tabbed.md) | `simpleTabbed`, `tabbed theme`: one window at a time under a bar of tabs with their titles |
+| [Dwindle](modules/layout/Dwindle.md) | `Dwindle R CW 1 1.1`: each window halves what is left, towards a corner (Hyprland's dwindle); `Spiral`, `Squeeze` |
+| [Spiral](modules/layout/Spiral.md) | `spiral (6/7)`: a Fibonacci spiral |
+| [Accordion](modules/layout/Accordion.md) | `Accordion`: the focused window open, the others folded into strips above and below |
 | [CenteredMaster](modules/layout/CenteredMaster.md) | `centerMaster`: the master floats in the middle over the others |
 | [Spacing](modules/layout/Spacing.md) | `gapsWithEdge 6`, `spacingWithEdge 4`, `smartGaps`...: gaps between windows |
 | [NoBorders](modules/layout/NoBorders.md) | `noBorders`, `smartBorders`: no border when it tells nothing |

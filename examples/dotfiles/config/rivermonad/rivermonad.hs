@@ -6,6 +6,8 @@ import qualified Rivermonad.StackSet as W
 
 import Rivermonad.Actions.CopyWindow
 import Rivermonad.Actions.CycleWS
+import Rivermonad.Actions.DynamicProjects
+import Rivermonad.Actions.DynamicWorkspaces
 import Rivermonad.Actions.Minimize
 import Rivermonad.Actions.MostRecentlyUsed
 import Rivermonad.Actions.Navigation2D
@@ -18,11 +20,14 @@ import Rivermonad.Actions.WithAll
 import Rivermonad.Hooks.InsertPosition
 import Rivermonad.Hooks.ManageHelpers
 import Rivermonad.Hooks.OnPropertyChange
+import Rivermonad.Hooks.PositionStoreHooks
 import Rivermonad.Hooks.RefocusLast
 import Rivermonad.Hooks.WindowSwallowing
 import Rivermonad.Hooks.WorkspaceHistory
+import Rivermonad.Layout.Accordion
 import Rivermonad.Layout.BinarySpacePartition
 import Rivermonad.Layout.CenteredIfSingle
+import Rivermonad.Layout.Dwindle (Chirality (..), Dwindle (..))
 import Rivermonad.Layout.LimitWindows
 import qualified Rivermonad.Layout.Magnifier as Mag
 import Rivermonad.Layout.Maximize
@@ -30,6 +35,7 @@ import Rivermonad.Layout.MultiToggle (Transformer (..), mkToggle)
 import qualified Rivermonad.Layout.MultiToggle as MT
 import Rivermonad.Layout.NoBorders
 import Rivermonad.Layout.Spacing
+import Rivermonad.Layout.Tabbed
 import Rivermonad.Layout.ThreeColumns
 import Rivermonad.Layout.ToggleLayouts
 import Rivermonad.Layout.TwoPane
@@ -47,8 +53,18 @@ main = rivermonad $
   onTitleChange (title =? "Picture-in-Picture" --> doFloat) $
   -- mpv, imv or zathura started from a terminal take its place until closed
   swallowWindows (appId =? "foot") (appId =? "mpv" <||> appId =? "imv" <||> appId =? "org.pwmt.zathura") $
+  -- floating windows open where the last one of their application was left
+  positionStore $
   -- the keys, with a description; M-<F1> lists them in fuzzel
-  addDescrKeysP "M-<F1>" myConfig myKeys
+  addDescrKeysP "M-<F1>" (dynamicProjects myProjects myConfig) myKeys
+
+-- | A workspace per project (M-d): programs started on it start in its
+-- directory, and the hook opens what the project needs the first time.
+-- A name typed in the menu that is not here makes a project on the spot.
+--
+-- > Project "api" "~/src/api" (Just (spawn "foot" >> spawn "foot -e nvim ."))
+myProjects :: [Project]
+myProjects = []
 
 myConfig :: XConfig
 myConfig = def
@@ -131,7 +147,13 @@ myLayout = Layout $ toggleLayouts (noBorders Full) $ smartBorders $ gapsWithEdge
   -- more windows (no limit until you lower it)
   maximize $ mkToggle [MIRROR, REFLECTX] $ Mag.magnifierOff $ limitWindows 99 $
   tiled ||| Mirror tiled ||| ThreeColMid 1 (3 / 100) (1 / 2) ||| emptyBSP ||| TwoPane (3 / 100) (1 / 2)
+    ||| tabs ||| Dwindle R CW 1 1.1 ||| Accordion
   where
+    -- one window at a time under a bar of tabs (M-j / M-k change tab)
+    tabs = tabbed def
+      { activeColor = "#cba6f7", activeTextColor = "#1e1e2e", activeBorderColor = "#cba6f7"
+      , inactiveColor = "#1e1e2e", inactiveTextColor = "#a6adc8", inactiveBorderColor = "#313244"
+      , fontName = "Inter Medium 10", decoHeight = 26 }
     -- a window alone is centred at 60% of the width instead of stretched
     tiled = centeredIfSingle 0.6 1 (Tall 1 (3 / 100) (3 / 5))
 
@@ -181,6 +203,11 @@ myKeys =
   , ("M-p",         "Launcher (fuzzel)",                    spawnHere "fuzzel")
   , ("M-`",         "Scratchpad terminal",                  namedScratchpadAction scratchpads "term")
   , ("M-S-t",       "Tile every floating window here",      sinkAll)
+  , ("M-d",         "Go to a project or workspace (fuzzel; a new name makes one)", switchProjectPrompt)
+  , ("M-S-d",       "Send the window to a project (fuzzel)", shiftToProjectPrompt)
+  , ("M-C-d",       "Rename this project",                  renameProjectPrompt)
+  , ("M-C-S-d",     "Directory of this project",            changeProjectDirPrompt)
+  , ("M-S-<Backspace>", "Remove this workspace if it is empty", removeEmptyWorkspace)
   , ("M-S-o",       "Hide the window",                      withFocused minimizeWindow)
   , ("M-o",         "Bring back the last hidden window",    withLastMinimized maximizeWindowAndFocus)
   , ("M-C-o",       "Bring back a hidden window (fuzzel)",  restoreMenu)

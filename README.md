@@ -113,6 +113,9 @@ the `XMonad.` prefix replaced by `Rivermonad.` (each one is documented on
 | `Rivermonad.Actions.SpawnOn` | `spawnHere`, `spawnOn "web"` with `manageSpawn`: open where it was started |
 | `Rivermonad.Actions.UpdatePointer` | `updatePointer (0.5, 0.5) (1, 1)` in the log hook: the pointer follows the focus |
 | `Rivermonad.Actions.MostRecentlyUsed` | `focusPreviousWindow`, `mruMenu`: windows by recent use |
+| `Rivermonad.Actions.DynamicWorkspaces` | `selectWorkspace`, `withWorkspace`, `renameWorkspace`, `removeEmptyWorkspace`: workspaces made and removed as you go |
+| `Rivermonad.Actions.DynamicProjects` | `dynamicProjects`, `switchProjectPrompt`: a workspace per project, with its directory and the programs it starts with |
+| `Rivermonad.Hooks.PositionStoreHooks` | `positionStore`: floating windows open where you left them |
 | `Rivermonad.Actions.WithAll` | `sinkAll`: every floating window back into the layout; `killAll`, `withAll` |
 | `Rivermonad.Actions.Submap` | `submapP`, `modeP`: key sequences and modes (`M-r` then `h`/`l`) |
 | `Rivermonad.Hooks.RefocusLast` | `refocusLast`: closing a window focuses the one used before it |
@@ -134,6 +137,10 @@ the `XMonad.` prefix replaced by `Rivermonad.` (each one is documented on
 | `Rivermonad.Layout.CenteredMaster` | `centerMaster Grid`, `topRightMaster`: the master floats over the others |
 | `Rivermonad.Layout.BinarySpacePartition` | `emptyBSP`: each window splits the focused one (`Rotate`, `Swap`, `Shrink`/`Expand`) |
 | `Rivermonad.Layout.TwoPane` | `TwoPane (3/100) (1/2)`: master and focused window side by side |
+| `Rivermonad.Layout.Tabbed` | `simpleTabbed`, `tabbed theme`: one window at a time under a bar of tabs with their titles |
+| `Rivermonad.Layout.Dwindle` | `Dwindle R CW 1 1.1` (Hyprland's dwindle), `Spiral`, `Squeeze` |
+| `Rivermonad.Layout.Spiral` | `spiral (6/7)`: a Fibonacci spiral |
+| `Rivermonad.Layout.Accordion` | `Accordion`: the focused window open, the others folded into strips |
 | `Rivermonad.Layout.Magnifier` | `magnifier Grid`: the focused window drawn bigger |
 | `Rivermonad.Layout.Maximize` | `maximize`, `maximizeRestore`: one window over the rest, gaps and bar kept |
 | `Rivermonad.Layout.LimitWindows` | `limitWindows 3`, `increaseLimit`: show at most n windows |
@@ -269,7 +276,7 @@ you of the command.
 From source:
 
 ```sh
-sudo apt install ghc cabal-install libxkbcommon-dev   # or ghcup
+sudo apt install ghc cabal-install libxkbcommon-dev libpango1.0-dev   # or ghcup
 cabal update
 cabal install --lib rivermonad        # so ghc can compile your config
 cabal install exe:rivermonad

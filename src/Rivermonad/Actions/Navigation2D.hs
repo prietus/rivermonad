@@ -23,9 +23,7 @@ import Data.Maybe (catMaybes, listToMaybe)
 import Rivermonad.Core
 import Rivermonad.Operations (windowGeometry, windows)
 import qualified Rivermonad.StackSet as W
-
-data Direction2D = U | D | L | R
-  deriving (Show, Read, Eq)
+import Rivermonad.Util.Types (Direction2D (..))
 
 -- | Focus the nearest window in that direction.
 windowGo :: Direction2D -> X ()

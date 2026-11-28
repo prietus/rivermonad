@@ -19,7 +19,7 @@ import Data.List (elemIndex, sortOn)
 import Data.Maybe (fromMaybe, isJust, isNothing)
 
 import Rivermonad.Core
-import Rivermonad.Operations (windows)
+import Rivermonad.Operations (userWorkspaces, windows)
 import qualified Rivermonad.StackSet as W
 import Rivermonad.Actions.Minimize (minimizedTag)
 import Rivermonad.Util.NamedScratchpad (scratchpadWorkspaceTag)
@@ -61,7 +61,7 @@ shiftTo dir t = findWorkspace dir t 1 >>= mapM_ (windows . W.shift)
 findWorkspace :: Direction1D -> WSType -> Int -> X (Maybe WorkspaceId)
 findWorkspace dir t n = do
   ws <- gets windowset
-  tags <- asks (workspaces . config)
+  tags <- userWorkspaces
   let idx w = fromMaybe maxBound (elemIndex (W.tag w) tags)
       ordered = sortOn idx (filter (regular . W.tag) (W.workspaces ws))
       visibleTags = map (W.tag . W.workspace) (W.screens ws)

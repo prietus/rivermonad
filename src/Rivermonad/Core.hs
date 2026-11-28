@@ -20,6 +20,7 @@ module Rivermonad.Core
   , InputConfig (..), KeyboardConfig (..), PointerConfig (..), AccelProfile (..)
   , InputDev (..), XkbKb (..), LiDev (..), KeymapState (..)
   , ShadowConfig (..), Shadow (..)
+  , TabTheme (..), TabBar (..), TabDeco (..)
   , AnimationConfig (..), Anim (..)
   , EffectsConfig (..), LayerEffects (..), layerEffects, BlurParams (..)
     -- * The X monad
@@ -185,6 +186,7 @@ data OutputInfo = OutputInfo
   , oiWlOutput   :: !(Maybe (ObjectId, Word32)) -- ^ bound wl_output and its version
   , oiName       :: !(Maybe String)             -- ^ connector name, e.g. "DP-1"
   , oiAsync      :: !Bool                       -- ^ async (tearing) presentation requested from river
+  , oiScale      :: !Int                        -- ^ integer scale of the output (for what we draw)
   } deriving (Show)
 
 data DragKind = DragMove | DragResize deriving (Show, Eq)
@@ -527,6 +529,44 @@ data Shadow = Shadow
   }
 
 ------------------------------------------------------------------------------
+-- Tab bars (see Rivermonad.Layout.Tabbed)
+
+-- | How a bar of tabs looks. Colours are "#rrggbb" or "#rrggbbaa".
+data TabTheme = Theme
+  { activeColor         :: !String  -- ^ background of the tab of the window shown
+  , inactiveColor       :: !String
+  , activeBorderColor   :: !String  -- ^ the one pixel frame of a tab
+  , inactiveBorderColor :: !String
+  , activeTextColor     :: !String
+  , inactiveTextColor   :: !String
+  , fontName            :: !String  -- ^ a pango font: "sans 10", "Inter Medium 11"
+  , decoHeight          :: !Int     -- ^ height of the bar in pixels
+  } deriving (Show, Read, Eq)
+
+instance Default TabTheme where
+  def = Theme
+    { activeColor = "#285577", inactiveColor = "#222222"
+    , activeBorderColor = "#4c7899", inactiveBorderColor = "#333333"
+    , activeTextColor = "#ffffff", inactiveTextColor = "#888888"
+    , fontName = "sans 10", decoHeight = 22 }
+
+-- | A bar of tabs asked for by a layout, above one of its windows.
+data TabBar = TabBar
+  { tbTabs   :: ![Window]  -- ^ a tab per window, left to right
+  , tbActive :: !Int       -- ^ which one is the window shown
+  , tbTheme  :: !TabTheme
+  } deriving (Show, Eq)
+
+-- | A bar on screen: a wl_surface with the river_decoration_v1 role.
+data TabDeco = TabDeco
+  { tdSurface    :: !ObjectId
+  , tdDecoration :: !ObjectId
+  , tdDrawn      :: !(Maybe (Int, Int, Int, [String], Int, TabTheme))
+    -- ^ what it was drawn for: width, border, scale, titles, active tab, theme
+  , tdBuffer     :: !(Maybe ObjectId)
+  }
+
+------------------------------------------------------------------------------
 -- The X monad
 
 data XConf = XConf
@@ -574,6 +614,8 @@ data XState = XState
   , keymapState     :: !KeymapState
   , shadowMap       :: !(M.Map Window Shadow)
   , retiredBuffers  :: !(S.Set ObjectId)  -- ^ replaced shadow buffers, destroyed on release
+  , tabBars         :: !(M.Map Window TabBar)   -- ^ bars set by layouts while laying out
+  , tabDecos        :: !(M.Map Window TabDeco)  -- ^ the bars on screen
   }
 
 -- | Serializable float geometry used by the restart state file.

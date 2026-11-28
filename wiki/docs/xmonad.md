@@ -23,13 +23,16 @@ over with a few renames.
 - **xmonad-contrib does not compile against rivermonad** (it depends on
   X11). The [modules](modules/index.md) are ports, with the same names and
   mostly the same API. Modules that draw their own windows in X11
-  (`Prompt`, `GridSelect`, `Tabbed`, decorations) are not ported; menus go
-  through fuzzel.
+  (`Prompt`, `GridSelect`, decorations) are not ported; menus go through
+  fuzzel. [`Tabbed`](modules/layout/Tabbed.md) is there, drawn another
+  way: its tabs do not take clicks.
 - **Menus do not block.** In xmonad a dmenu call stops the window manager
   until you choose; in rivermonad the menu runs in the background and the
   choice is handed to a function: `menu options (\choice -> ...)`.
 - **Floating windows** have no position of their own on Wayland, so new
-  floating windows are centred at the size they ask for.
+  floating windows are centred at the size they ask for; with
+  [`positionStore`](modules/hooks/PositionStoreHooks.md) they open where
+  the last window of their application was left.
 - **Restarts** recognise windows by river's stable identifier, so windows
   keep their workspace, place and focus.
 - **Status bars** read the [IPC socket](ipc.md) instead of a pipe or X

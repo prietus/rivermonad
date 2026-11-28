@@ -66,7 +66,7 @@ exec env -u XDG_CACHE_HOME -u XDG_CONFIG_HOME cabal -v0 exec -- \
 | `modMask` | `mod4Mask` | the modifier of the default keys: Super; `mod1Mask` for Alt |
 | `borderWidth` | `2` | in pixels |
 | `normalBorderColor`, `focusedBorderColor` | `"#dddddd"`, `"#ff0000"` | `"#rrggbb"` or `"#rrggbbaa"` |
-| `workspaces` | `["1" .. "9"]` | their names, in order |
+| `workspaces` | `["1" .. "9"]` | their names, in order; more can be added while it runs with [`DynamicWorkspaces`](modules/actions/DynamicWorkspaces.md) or [`DynamicProjects`](modules/actions/DynamicProjects.md) |
 | `layoutHook` | `Tall ||| Mirror Tall ||| Full` | see [Layouts](layouts.md) |
 | `manageHook` | `idHook` | rules for new windows, see [Manage hooks](managehooks.md) |
 | `handleEventHook` | nothing | sees every Wayland event first; return `All False` to skip the default handling |

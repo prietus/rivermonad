@@ -7,7 +7,7 @@
 %{?haskell_setup}
 
 Name:           %{pkg_name}
-Version:        0.6.3
+Version:        0.7.0
 Release:        1%{?dist}
 Summary:        Xmonad-style tiling window manager for the river Wayland compositor
 
@@ -42,6 +42,7 @@ BuildRequires:  ghc-text-prof
 BuildRequires:  ghc-unix-prof
 %endif
 BuildRequires:  pkgconfig(xkbcommon)
+BuildRequires:  pkgconfig(pangocairo)
 BuildRequires:  desktop-file-utils
 
 # ~/.config/rivermonad/rivermonad.hs is compiled at run time with ghc,
@@ -134,6 +135,7 @@ Requires:       ghc-compiler = %{ghc_version}
 Requires:       ghc-%{name}%{?_isa} = %{version}-%{release}
 Requires:       ghc-network-devel%{?_isa}
 Requires:       pkgconfig(xkbcommon)
+Requires:       pkgconfig(pangocairo)
 
 %description -n ghc-%{name}-devel
 This package provides the Haskell %{name} library development files,
@@ -234,6 +236,17 @@ desktop-file-validate %{buildroot}%{_datadir}/wayland-sessions/%{name}.desktop
 
 
 %changelog
+* Sat Nov 28 2026 Carlos Prieto Ortiz <prietus@live.com> - 0.7.0-1
+- Rivermonad.Layout.Tabbed: one window at a time under a bar of tabs with
+  their titles (drawn with pango and cairo, a new dependency)
+- Rivermonad.Actions.DynamicWorkspaces and DynamicProjects: workspaces
+  made and removed as you go, and a workspace per project with its
+  directory and start hook
+- Rivermonad.Hooks.PositionStoreHooks: floating windows open where the
+  last one of their application was left
+- Rivermonad.Layout.Dwindle, Spiral and Accordion
+- Dotfiles: screen sharing offers screens and single windows in fuzzel
+
 * Thu Nov 26 2026 Carlos Prieto Ortiz <prietus@live.com> - 0.6.3-1
 - A cheat sheet of the default keys in a menu, on mod-shift-/ (mod-?);
   with NamedActions it also lists your own keys

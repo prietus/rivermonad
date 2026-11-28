@@ -74,7 +74,7 @@ does not have. Like other Haskell packages, rivermonad is split in two:
 ## From source
 
 ```sh
-sudo pacman -S ghc cabal-install libxkbcommon   # or apt install ghc cabal-install libxkbcommon-dev, or ghcup
+sudo pacman -S ghc cabal-install libxkbcommon pango   # or apt install ghc cabal-install libxkbcommon-dev libpango1.0-dev, or ghcup
 git clone https://github.com/prietus/rivermonad
 cd rivermonad
 cabal update

@@ -1,6 +1,6 @@
 cabal-version:      3.0
 name:               rivermonad
-version:            0.6.3
+version:            0.7.0
 synopsis:           An xmonad-style tiling window manager for the river Wayland compositor
 description:
   rivermonad brings xmonad's model (StackSet, layouts, manage hooks and a
@@ -40,6 +40,8 @@ library
     Rivermonad
     Rivermonad.Actions.CopyWindow
     Rivermonad.Actions.CycleWS
+    Rivermonad.Actions.DynamicProjects
+    Rivermonad.Actions.DynamicWorkspaces
     Rivermonad.Actions.Minimize
     Rivermonad.Actions.MostRecentlyUsed
     Rivermonad.Actions.Navigation2D
@@ -56,6 +58,7 @@ library
     Rivermonad.Hooks.WindowSwallowing
     Rivermonad.Hooks.ManageHelpers
     Rivermonad.Hooks.OnPropertyChange
+    Rivermonad.Hooks.PositionStoreHooks
     Rivermonad.Hooks.RefocusLast
     Rivermonad.Hooks.WorkspaceHistory
     Rivermonad.Hooks.StatusBar
@@ -63,9 +66,11 @@ library
     Rivermonad.Input
     Rivermonad.Keysym
     Rivermonad.Layout
+    Rivermonad.Layout.Accordion
     Rivermonad.Layout.BinarySpacePartition
     Rivermonad.Layout.CenteredIfSingle
     Rivermonad.Layout.CenteredMaster
+    Rivermonad.Layout.Dwindle
     Rivermonad.Layout.Grid
     Rivermonad.Layout.LayoutModifier
     Rivermonad.Layout.LimitWindows
@@ -76,6 +81,8 @@ library
     Rivermonad.Layout.PerWorkspace
     Rivermonad.Layout.ResizableTile
     Rivermonad.Layout.Spacing
+    Rivermonad.Layout.Spiral
+    Rivermonad.Layout.Tabbed
     Rivermonad.Layout.ThreeColumns
     Rivermonad.Layout.ToggleLayouts
     Rivermonad.Layout.TwoPane
@@ -87,6 +94,7 @@ library
     Rivermonad.Shadows
     Rivermonad.StackSet
     Rivermonad.Status
+    Rivermonad.Tabs
     Rivermonad.Util.Dmenu
     Rivermonad.Util.EZConfig
     Rivermonad.Util.ExtensibleState
@@ -94,11 +102,12 @@ library
     Rivermonad.Util.NamedScratchpad
     Rivermonad.Util.Process
     Rivermonad.Util.SpawnOnce
+    Rivermonad.Util.Types
     Rivermonad.Wayland.Protocol
     Rivermonad.Wayland.Wire
   other-modules:    Paths_rivermonad
   c-sources:        cbits/rivermonad.c
-  pkgconfig-depends: xkbcommon
+  pkgconfig-depends: xkbcommon, pangocairo
   extra-libraries:  m
   autogen-modules:  Paths_rivermonad
   build-depends:

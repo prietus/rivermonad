@@ -1,4 +1,5 @@
 {-# LANGUAGE ScopedTypeVariables #-}
+{-# LANGUAGE TypeApplications #-}
 -- | Actions usable from key bindings, mouse bindings and hooks.
 module Rivermonad.Operations
   ( windows, refresh, withFocused, focus
@@ -9,6 +10,7 @@ module Rivermonad.Operations
   , toggleFullscreen
   , mouseMoveWindow, mouseResizeWindow, startDrag, endDrag, updateDrag
   , screenWorkspace
+  , userWorkspaces, editUserWorkspaces, initialWorkspaces
   , restart, recompileAndRestart, exitSession
   , logoutGracefully, logoutGracefullyWith, checkLogout, logoutTimedOut
   , queue
@@ -19,8 +21,10 @@ import Control.Concurrent (forkIO, threadDelay)
 import Control.Concurrent.Chan (writeChan)
 import qualified Control.Exception as E
 import Control.Monad (void, when, forM_)
+import Data.List (nub)
 import qualified Data.Map.Strict as M
 import Data.Maybe (fromMaybe, listToMaybe)
+import Data.Typeable (Proxy (..), typeRep)
 import qualified Data.Set as S
 import System.Exit (ExitCode (..), exitSuccess)
 import System.IO (hPutStrLn, stderr)
@@ -31,6 +35,7 @@ import Rivermonad.Core
 import Rivermonad.Layout
 import Rivermonad.Recompile (recompile)
 import qualified Rivermonad.StackSet as W
+import qualified Rivermonad.Util.ExtensibleState as XS
 import Rivermonad.Wayland.Protocol
 
 -- | Modify the window set. The result is pushed to the compositor at the end
@@ -87,6 +92,54 @@ spawnPID cmd = io $ do
     Right pid -> do
       _ <- forkIO (void (E.try @E.SomeException (getProcessStatus True False pid)))
       pure (Just pid)
+
+------------------------------------------------------------------------------
+-- The workspaces of the user
+
+-- | Changes made at run time to the list of workspaces of the
+-- configuration (see "Rivermonad.Actions.DynamicWorkspaces"): the list as
+-- it was left, and the configured ones taken out of it. Kept across
+-- restarts.
+data WorkspaceEdits = WorkspaceEdits [WorkspaceId] [WorkspaceId]
+  deriving (Show, Read)
+
+instance ExtensionClass WorkspaceEdits where
+  initialValue = WorkspaceEdits [] []
+  extensionType = PersistentExtension
+
+applyEdits :: [WorkspaceId] -> WorkspaceEdits -> [WorkspaceId]
+applyEdits conf (WorkspaceEdits [] []) = conf
+applyEdits conf (WorkspaceEdits order removed) =
+  nub (order ++ [ t | t <- conf, t `notElem` removed ])
+
+-- | The workspaces you work on, in order: the ones of the configuration
+-- and the ones added at run time, without the ones removed. The window
+-- manager's own workspaces (scratchpads, minimised windows) are not in it.
+userWorkspaces :: X [WorkspaceId]
+userWorkspaces = do
+  conf <- asks (workspaces . config)
+  applyEdits conf <$> XS.get
+
+-- | Change that list: the function gets the current one. Configured
+-- workspaces that are no longer in the result count as removed.
+editUserWorkspaces :: ([WorkspaceId] -> [WorkspaceId]) -> X ()
+editUserWorkspaces f = do
+  conf <- asks (workspaces . config)
+  cur <- userWorkspaces
+  let new = nub (f cur)
+  XS.put (WorkspaceEdits new [ t | t <- conf, t `notElem` new ])
+
+-- | The workspaces to start with: the configured ones, with the changes
+-- saved by the previous instance (the persistent state of a restart).
+initialWorkspaces :: [WorkspaceId] -> [(String, String)] -> [WorkspaceId]
+initialWorkspaces conf saved =
+  case lookup (show (typeRep (Proxy @WorkspaceEdits))) saved >>= parse of
+    Just e | ts@(_ : _) <- applyEdits conf e -> ts
+    _ -> conf
+  where
+    parse str = case reads str of
+      [(e, rest)] | all (== ' ') rest -> Just (e :: WorkspaceEdits)
+      _ -> Nothing
 
 -- | Send a message to the layout of the current workspace.
 sendMessage :: Message a => a -> X ()

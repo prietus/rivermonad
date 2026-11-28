@@ -40,6 +40,7 @@ import Rivermonad.Actions.CycleWS (nextWS, prevWS, toggleWS)
 import Rivermonad.Layout (ChangeLayout (..), IncMasterN (..), JumpToLayout (..), Resize (..))
 import Rivermonad.Operations
 import Rivermonad.Shadows (drawShadows, dropShadow, handleShadowEvent, shadowRgb, shadowWanted, syncShadows)
+import Rivermonad.Tabs (drawTabs, dropTabs, syncTabs)
 import qualified Rivermonad.StackSet as W
 import Rivermonad.Wayland.Protocol
 import Rivermonad.Wayland.Wire
@@ -85,6 +86,9 @@ defaultHandler ev = case ev of
   EvWlOutput o (WlOutputName n) ->
     modify $ \s -> s { outputs = M.map (\oi -> if fmap fst (oiWlOutput oi) == Just o
                                                 then oi { oiName = Just (utf8 n) } else oi) (outputs s) }
+  EvWlOutput o (WlOutputScale n) ->
+    modify $ \s -> s { outputs = M.map (\oi -> if fmap fst (oiWlOutput oi) == Just o
+                                                then oi { oiScale = max 1 (fi n) } else oi) (outputs s) }
   EvWlOutput {} -> pure ()
   EvWlCallback o _ -> withConn (\c -> forgetObject c o)
   EvRiverWindowManagerV1 _ e -> onManager e
@@ -175,7 +179,7 @@ onManager e = case e of
     lso <- case ls of
       Just l -> Just <$> withConn (\c -> riverLayerShellV1GetOutput c l o)
       Nothing -> pure Nothing
-    modify $ \s -> s { outputs = M.insert o (OutputInfo Nothing Nothing Nothing lso Nothing Nothing False) (outputs s)
+    modify $ \s -> s { outputs = M.insert o (OutputInfo Nothing Nothing Nothing lso Nothing Nothing False 1) (outputs s)
                      , outputsDirty = True }
   RiverWindowManagerV1Seat s -> setupSeat s
 
@@ -216,6 +220,7 @@ windowClosed :: Window -> X ()
 windowClosed w = do
   info <- gets (M.lookup w . windowInfo)
   dropShadow w
+  dropTabs w
   withConn $ \c -> do
     forM_ info $ \i -> riverNodeV1Destroy c (wiNode i)
     riverWindowV1Destroy c w
@@ -491,7 +496,7 @@ applyManage :: X ()
 applyManage = do
   have <- gets haveScreens
   -- Layout modifiers (e.g. noBorders) set these again while laying out.
-  modify $ \s -> s { borderWidths = M.empty }
+  modify $ \s -> s { borderWidths = M.empty, tabBars = M.empty }
   when have $ do
     c <- asks conn
     cfg <- asks config
@@ -547,8 +552,8 @@ applyManage = do
     anim <- asks (animations . config)
     canFade <- asks (isJust . gFx . globals)
     prevTags <- gets shownTags
-    let tags = workspaces cfg
-        slideOf scr = do
+    tags <- userWorkspaces
+    let slideOf scr = do
           ac <- anim
           pt <- M.lookup (sdOutput (W.screenDetail scr)) prevTags
           let t = W.tag (W.workspace scr)
@@ -624,6 +629,7 @@ applyManage = do
   modifySeats (\si -> si { siPosAtLayout = siPointerPos si })
   updatePresentation
   catchX syncShadows (pure ())
+  catchX (syncTabs >> drawTabs) (pure ())
 
 -- | Tearing: an output presents asynchronously (no vsync) only while a
 -- window that asked for it is fullscreen on it and shown; everything else
@@ -854,6 +860,7 @@ onRenderStart :: X ()
 onRenderStart = do
   catchX renderBody (pure ())
   catchX drawShadows (pure ())
+  catchX drawTabs (pure ())
   g <- asks globals
   withConn (\c -> riverWindowManagerV1RenderFinish c (gWm g))
 
@@ -1024,7 +1031,7 @@ runIPCAction a = case a of
     ws <- gets windowset
     let order = concatMap (W.integrate' . W.stack) (W.workspaces ws)
         after = drop 1 (dropWhile ((/= W.peek ws) . Just) order)
-    tags <- asks (workspaces . config)
+    tags <- userWorkspaces
     case filter (`elem` ms) after ++ filter (`elem` ms) order of
       -- one waiting on a hidden workspace (minimised, a scratchpad) is
       -- brought to this one, instead of showing that workspace
@@ -1064,7 +1071,7 @@ publishState = do
   ws <- gets windowset
   infos <- gets windowInfo
   outs <- gets outputs
-  tags <- asks (workspaces . config)
+  tags <- userWorkspaces
   publish <- asks ipcPublish
   have <- gets haveScreens
   kbl <- currentKeyboardLayout

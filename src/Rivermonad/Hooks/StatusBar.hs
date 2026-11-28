@@ -47,6 +47,7 @@ import System.Directory (removeFile)
 import Text.Printf (printf)
 
 import Rivermonad.Core
+import Rivermonad.Operations (userWorkspaces)
 import Rivermonad.Status (statusSocketPath)
 import qualified Rivermonad.StackSet as W
 import qualified Rivermonad.Util.ExtensibleState as XS
@@ -87,7 +88,7 @@ instance Default PP where
 -- | Workspaces in the order of the configuration, scratchpads left out.
 configOrder :: X ([WindowSpace] -> [WindowSpace])
 configOrder = do
-  tags <- asks (workspaces . config)
+  tags <- userWorkspaces
   let idx t = fromMaybe maxBound (elemIndex t tags)
   pure (sortOn (idx . W.tag) . filter ((/= scratchpadWorkspaceTag) . W.tag))
 

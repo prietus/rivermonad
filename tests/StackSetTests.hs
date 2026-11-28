@@ -9,7 +9,10 @@ import System.Exit (exitFailure)
 import Rivermonad.Config (defaultConfig)
 import Rivermonad.Keysym
 import Rivermonad.Layout
+import Rivermonad.Layout.Accordion (Accordion (..))
+import Rivermonad.Layout.Dwindle (Chirality (..), Direction2D (..), Dwindle (..))
 import Rivermonad.Layout.Grid (arrange)
+import qualified Rivermonad.Layout.Spiral as Sp
 import Rivermonad.Layout.LayoutModifier (LayoutModifier (..))
 import Rivermonad.Layout.Spacing (Spacing (..))
 import Rivermonad.Layout.ResizableTile (ResizableTall (..))
@@ -65,6 +68,13 @@ main = do
     , check "EZConfig: aliases and errors" (readKey defaultConfig "M-<Esc>" == Just (mod4Mask, xK_Escape)
                                             && readKey defaultConfig "M-<Nope>" == Nothing && readKey defaultConfig "M-" == Nothing)
     , check "Grid covers the screen without overlap" (gridOk 5 && gridOk 7 && gridOk 1)
+    , check "Dwindle, Spiral, Squeeze, spiral and Accordion cover the screen without overlap"
+        (and [ covers (pureLayout l area) n | n <- [1 .. 7]
+             , l <- [Dwindle R CW 1 1.1, Dwindle D CCW 1.5 1.1, Spiral L CW 1 1.1, Squeeze U 2 1.1 :: Dwindle Int] ]
+         && and [ covers (pureLayout (Sp.spiral (6 / 7) :: Sp.SpiralWithDir Int) area) n | n <- [1 .. 7] ]
+         && and [ covers (pureLayout (Accordion :: Accordion Int) area) n | n <- [1 .. 7] ])
+    , check "Dwindle halves towards the corner" (map snd (pureLayout (Dwindle R CW 1 1.1 :: Dwindle Int) area (W.Stack 1 [] [2, 3]))
+        == [Rectangle 0 0 500 800, Rectangle 500 0 500 400, Rectangle 500 400 500 400])
     , check "ThreeColMid puts the master in the middle" (threeMid == [250, 750, 750, 0])
     , check "ResizableTall honours relative heights" (map (rect_height . snd) resizable == [800, 200, 600])
     , check "gapsWithEdge 1: one pixel between windows and to every edge" gapsOk
@@ -86,6 +96,15 @@ main = do
                      && 1000 - (rect_x b + rect_width b) == 1                      -- right edge: 1 px
                      && 800 - (rect_y a + rect_height a) == 1                      -- bottom edge: 1 px
            _ -> False
+    -- n windows (the focus in the middle of the stack) get n rectangles
+    -- inside the screen that add up to it and do not overlap
+    covers lay n =
+      let k = n `div` 2
+          rs' = map snd (lay (W.Stack (k + 1) (reverse [1 .. k]) [k + 2 .. n :: Int]))
+          inside (Rectangle x y w h) = x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= 1000 && y + h <= 800
+          apart (Rectangle x y w h) (Rectangle x2 y2 w2 h2) = x + w <= x2 || x2 + w2 <= x || y + h <= y2 || y2 + h2 <= y
+      in length rs' == n && all inside rs' && sum [ rect_width r * rect_height r | r <- rs' ] == 1000 * 800
+         && and [ apart a b | (i, a) <- zip [0 :: Int ..] rs', (j, b) <- zip [0 ..] rs', i < j ]
     gridOk n = let rs' = map snd (arrange 1 area [1 .. n :: Int])
                in length rs' == n && sum [ rect_width r * rect_height r | r <- rs' ] == 1000 * 800
     threeMid = map (rect_x . snd) (maybe [] (pureLayout (ThreeColMid 1 (3 / 100) (1 / 2) :: ThreeCol Int) area)
