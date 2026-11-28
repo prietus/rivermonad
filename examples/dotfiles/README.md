@@ -26,7 +26,7 @@ mirrors the home directory: `config/` is `~/.config/`, `local/bin/` is
 | `config/foot/foot.ini` | terminal: font, zoom keys, Catppuccin Mocha colours (Nord ones commented out) |
 | `config/gammastep/config.ini` | night light: warmer colours after sunset, located by GeoClue |
 | `config/xdg-desktop-portal/river-portals.conf` | portals: screen sharing via wlr, the rest via GTK |
-| `config/xdg-desktop-portal-wlr/config` | how screen sharing picks the screen (slurp) |
+| `config/xdg-desktop-portal-wlr/config` | what screen sharing offers: a fuzzel menu of the screens and the windows |
 | `config/waybar/` | the alternative bar, if you use waybar with the rivermonad modules |
 | `local/bin/shot` | screenshots: full, region, annotate (grim, slurp, swappy) |
 | `local/bin/screenrec` | screen recording on/off (wf-recorder) |

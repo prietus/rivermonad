@@ -35,6 +35,20 @@ screen sharing and screenshots to `xdg-desktop-portal-wlr` and the rest
 (file pickers, settings) to `xdg-desktop-portal-gtk`. Do not set
 `XDG_CURRENT_DESKTOP=GNOME` for the whole session.
 
+What an application can share is up to `xdg-desktop-portal-wlr`: a whole
+screen, or one window from version 0.8 (river has the protocols for it).
+It asks which with a "chooser"; to pick from a menu of screens and windows,
+in `~/.config/xdg-desktop-portal-wlr/config`:
+
+```ini
+[screencast]
+chooser_type=dmenu
+chooser_cmd=fuzzel --dmenu --prompt 'share › ' --width 80 --lines 12
+```
+
+Sharing a region of the screen, and remote control of the keyboard and
+mouse, are not offered by that portal.
+
 ## Can I open GNOME Settings, Online Accounts...?
 
 GNOME Settings refuses to run outside GNOME. For one process only:

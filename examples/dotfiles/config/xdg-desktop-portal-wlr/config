@@ -1,5 +1,6 @@
-# Screen sharing (OBS, Firefox, Meet...): pick the screen to share with the
-# mouse (click it), or a region by dragging. Esc cancels.
+# Screen sharing (OBS, Firefox, Meet...): pick what to share in fuzzel, a
+# whole screen ("Monitor: ...") or one window ("Window: ..."). Esc cancels.
+# Needs xdg-desktop-portal-wlr 0.8 or newer for the windows.
 [screencast]
-chooser_type=simple
-chooser_cmd=slurp -f %o -or
+chooser_type=dmenu
+chooser_cmd=fuzzel --dmenu --prompt 'share › ' --width 80 --lines 12
