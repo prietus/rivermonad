@@ -591,6 +591,8 @@ data XState = XState
   , haveScreens     :: !Bool
   , fullscreen      :: !(S.Set Window)
   , needsCenter     :: !(S.Set Window)  -- ^ floats to center once their size is known
+  , atTextCursor    :: !(S.Set Window)  -- ^ of those, the ones to put next to the text cursor instead
+  , textCursor      :: !(Maybe Rectangle) -- ^ where text is being typed, if known (river-fx-v1 >= 6)
   , shownWindows    :: !(S.Set Window)  -- ^ on screen after the last layout (not hidden by it)
   , anims           :: !(M.Map Window Anim)        -- ^ windows on their way somewhere
   , shownPos        :: !(M.Map Window (Int, Int))  -- ^ where each shown window was last drawn

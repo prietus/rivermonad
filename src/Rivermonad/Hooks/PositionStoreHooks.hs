@@ -83,7 +83,8 @@ positionStoreLogHook = do
   Store places seen <- XS.get
   ws <- gets windowset
   infos <- gets windowInfo
-  centre <- gets needsCenter
+  -- not the ones that go next to the text cursor (doFloatAtTextCursor)
+  centre <- gets (\s -> needsCenter s S.\\ atTextCursor s)
   fs <- gets fullscreen
   dragging <- gets (fmap dragWindow . drag)
   let key w = do

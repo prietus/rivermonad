@@ -8,7 +8,7 @@ module Rivermonad.ManageHook
   ( appId, className, title, identifier, parentWindow
   , (=?), (<&&>), (<||>), (-->)
   , composeAll, idHook
-  , doF, doShift, doFloat, doCenterFloat, doSink, doFullscreen
+  , doF, doShift, doFloat, doCenterFloat, doFloatAtTextCursor, doSink, doFullscreen
   , isDialog, isFixedSize
   ) where
 
@@ -87,6 +87,20 @@ doFloat = do
 -- | Same as 'doFloat': new Wayland windows have no position of their own.
 doCenterFloat :: ManageHook
 doCenterFloat = doFloat
+
+-- | Float the window next to the text cursor of the window you are typing
+-- in: for the windows of an input method (the emoji list of IBus, say)
+-- that are ordinary windows instead of input method popups. The compositor
+-- must tell where the cursor is (river-fx-v1 version 6, with an input
+-- method running); when it is not known the window is centred, as with
+-- 'doFloat'.
+--
+-- > appId =? "ibus-extension-gtk3" --> doFloatAtTextCursor
+doFloatAtTextCursor :: ManageHook
+doFloatAtTextCursor = do
+  w <- ask
+  liftX $ modify $ \s -> s { atTextCursor = S.insert w (atTextCursor s) }
+  doFloat
 
 doSink :: ManageHook
 doSink = ask >>= doF . W.sink

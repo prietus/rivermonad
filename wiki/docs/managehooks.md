@@ -56,6 +56,7 @@ From [ManageHelpers](modules/hooks/ManageHelpers.md):
 | `doShift "web"` | to a workspace |
 | `doFloat` | floating at the size it asked for, centred |
 | `doCenterFloat` | the same, centred on the screen |
+| `doFloatAtTextCursor` | float next to the text cursor of the window you are typing in (input method windows; needs river-fx-v1 version 6, centred otherwise) |
 | `doSink` | tiled, even if it would float |
 | `doFullscreen` | full screen |
 | `idHook` | nothing |

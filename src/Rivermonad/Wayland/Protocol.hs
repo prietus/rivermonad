@@ -36,6 +36,7 @@ data Event
   | EvRiverLibinputConfigV1 !ObjectId !RiverLibinputConfigV1Event
   | EvRiverLibinputDeviceV1 !ObjectId !RiverLibinputDeviceV1Event
   | EvRiverLibinputResultV1 !ObjectId !RiverLibinputResultV1Event
+  | EvRiverFxV1 !ObjectId !RiverFxV1Event
   deriving (Show)
 
 -- | Find the decoder for an event, given the interface name of the sender.
@@ -65,6 +66,7 @@ decodeEvent "river_xkb_keyboard_v1" o op = fmap (\(e, ns) -> (EvRiverXkbKeyboard
 decodeEvent "river_libinput_config_v1" o op = fmap (\(e, ns) -> (EvRiverLibinputConfigV1 o e, ns)) <$> decodeRiverLibinputConfigV1Event op
 decodeEvent "river_libinput_device_v1" o op = fmap (\(e, ns) -> (EvRiverLibinputDeviceV1 o e, ns)) <$> decodeRiverLibinputDeviceV1Event op
 decodeEvent "river_libinput_result_v1" o op = fmap (\(e, ns) -> (EvRiverLibinputResultV1 o e, ns)) <$> decodeRiverLibinputResultV1Event op
+decodeEvent "river_fx_v1" o op = fmap (\(e, ns) -> (EvRiverFxV1 o e, ns)) <$> decodeRiverFxV1Event op
 decodeEvent _ _ _ = Nothing
 
 -- * wl_display (version 1)
@@ -2144,13 +2146,23 @@ decodeRiverLibinputResultV1Event 1 = Just (pure (RiverLibinputResultV1Unsupporte
 decodeRiverLibinputResultV1Event 2 = Just (pure (RiverLibinputResultV1Invalid, []))
 decodeRiverLibinputResultV1Event _ = Nothing
 
--- * river_fx_v1 (version 5)
+-- * river_fx_v1 (version 6)
 
 riverFxV1Interface :: ByteString
 riverFxV1Interface = "river_fx_v1"
 
 riverFxV1Version :: Word32
-riverFxV1Version = 5
+riverFxV1Version = 6
+
+data RiverFxV1Event
+  = RiverFxV1TextCursor !Int32 !Int32 !Int32 !Int32
+  | RiverFxV1TextCursorGone
+  deriving (Show)
+
+decodeRiverFxV1Event :: Word16 -> Maybe (Get (RiverFxV1Event, [(ObjectId, ByteString)]))
+decodeRiverFxV1Event 0 = Just (do { a0 <- getInt; a1 <- getInt; a2 <- getInt; a3 <- getInt; pure (RiverFxV1TextCursor a0 a1 a2 a3, []) })
+decodeRiverFxV1Event 1 = Just (pure (RiverFxV1TextCursorGone, []))
+decodeRiverFxV1Event _ = Nothing
 
 -- | river_fx_v1.destroy (opcode 0)
 riverFxV1Destroy :: Conn -> ObjectId -> IO ()

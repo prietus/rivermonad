@@ -91,6 +91,9 @@ defaultHandler ev = case ev of
                                                 then oi { oiScale = max 1 (fi n) } else oi) (outputs s) }
   EvWlOutput {} -> pure ()
   EvWlCallback o _ -> withConn (\c -> forgetObject c o)
+  EvRiverFxV1 _ (RiverFxV1TextCursor x y w h) ->
+    modify $ \s -> s { textCursor = Just (Rectangle (fi x) (fi y) (fi w) (fi h)) }
+  EvRiverFxV1 _ RiverFxV1TextCursorGone -> modify $ \s -> s { textCursor = Nothing }
   EvRiverWindowManagerV1 _ e -> onManager e
   EvRiverWindowV1 w e -> onWindow w e
   EvRiverOutputV1 o e -> onOutput o e
@@ -231,6 +234,7 @@ windowClosed w = do
     , windowset = W.delete w (windowset s)
     , fullscreen = S.delete w (fullscreen s)
     , needsCenter = S.delete w (needsCenter s)
+    , atTextCursor = S.delete w (atTextCursor s)
     , anims = M.delete w (anims s)
     , shownPos = M.delete w (shownPos s)
     , newWindows = filter (/= w) (newWindows s)
@@ -876,6 +880,8 @@ renderBody = do
   c <- asks conn
   bw <- asks (borderWidth . config)
   centre <- gets needsCenter
+  atCaret <- gets atTextCursor
+  caret <- gets textCursor
   infos <- gets windowInfo
   ws <- gets windowset
   forM_ (S.toList centre) $ \w -> case M.lookup w infos of
@@ -885,13 +891,20 @@ renderBody = do
           -- chooser on a small or scaled output) is shrunk to fit.
           fw = min sw (dw + 2 * bw)
           fh = min sh (dh + 2 * bw)
-          x = sx + (sw - fw) `div` 2
-          y = sy + (sh - fh) `div` 2
+          (x, y) = case caret of
+            -- next to the text cursor: under it, or over it if there is
+            -- no room below, and never off the screen
+            Just (Rectangle cx cy _ ch) | S.member w atCaret ->
+              let gap = 4
+                  below = cy + ch + gap
+              in ( max sx (min cx (sx + sw - fw))
+                 , if below + fh <= sy + sh then below else max sy (cy - gap - fh) )
+            _ -> (sx + (sw - fw) `div` 2, sy + (sh - fh) `div` 2)
           fits = fw == dw + 2 * bw && fh == dh + 2 * bw
       setFloatGeometry w (Rectangle x y fw fh)
       io (riverNodeV1SetPosition c (wiNode i) (fi (x + bw)) (fi (y + bw)))
       modify $ \s -> s { shownPos = M.insert w (x + bw, y + bw) (shownPos s), anims = M.delete w (anims s) }
-      modify $ \s -> s { needsCenter = S.delete w (needsCenter s) }
+      modify $ \s -> s { needsCenter = S.delete w (needsCenter s), atTextCursor = S.delete w (atTextCursor s) }
       -- Its proposal was (0,0). The next manage sequence proposes the size
       -- of the float: nothing to send if the window fits, the shrunk size
       -- (in a manage sequence asked for right now) if it does not.
