@@ -218,6 +218,19 @@ side by side with live thumbnails of their windows, like GNOME's
 Activities: click a window to go to it, drag it onto another workspace,
 type to find one. It lives in its own repository.
 
+### Theme
+
+The [dotfiles](examples/dotfiles/README.md#accent) are Catppuccin Mocha with
+one accent colour, and `theme <accent>` changes it everywhere in a few
+seconds: the borders and tabs of rivermonad, waymobar, hasklets, the
+terminal, the launcher, the notifications, GTK and the wallpaper. `theme`
+alone lists the fourteen accents and `theme pick` offers them in fuzzel.
+
+![theme: the accent colour of the whole desktop changing, one accent after another: bar, widgets, window border and wallpaper](docs/themes.webp)
+
+*`theme` run for one accent after another, at twice the speed. Full quality:
+[docs/themes.mp4](docs/themes.mp4) (41 s).*
+
 ## Installation
 
 Arch Linux and Fedora (≥ 44): build the package from
