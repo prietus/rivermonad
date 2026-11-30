@@ -104,6 +104,28 @@ entry in fuzzel and copies it again) and warm the colours after sunset with
 both need; the night light needs an output that supports gamma, which real
 hardware does and virtio-gpu virtual machines do not.
 
+## One accent colour
+
+The dotfiles are Catppuccin Mocha with one accent colour, and `theme`
+changes it everywhere in a few seconds:
+
+```sh
+theme            # the current accent and the fourteen choices
+theme blue       # switch
+theme pick       # choose in fuzzel
+```
+
+It rewrites the line `accent = "#cba6f7"` of `rivermonad.hs` and
+`waymobar.hs` and recompiles and restarts both, sets `"accent"` in the
+configuration of hasklets and locklet, writes the small files foot, fuzzel
+and mako include, applies the
+[Mochawaita](https://aur.archlinux.org/packages/mochawaita-gtk-theme-git)
+GTK theme of that accent if it is installed, and points
+`~/.config/wallpaper` at `~/.config/theme/wallpapers/<accent>.*`. An accent
+without a picture gets one drawn (it needs `cc` and ImageMagick); put your
+own there to use them instead. The details are in the
+[dotfiles' README](https://github.com/prietus/rivermonad/tree/main/examples/dotfiles#accent).
+
 ## Everything else
 
 Anything that works on wlroots compositors works: fuzzel (launcher), mako
