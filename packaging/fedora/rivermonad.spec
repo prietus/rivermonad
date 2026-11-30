@@ -7,7 +7,7 @@
 %{?haskell_setup}
 
 Name:           %{pkg_name}
-Version:        0.7.0
+Version:        0.7.1
 Release:        1%{?dist}
 Summary:        Xmonad-style tiling window manager for the river Wayland compositor
 
@@ -236,6 +236,12 @@ desktop-file-validate %{buildroot}%{_datadir}/wayland-sessions/%{name}.desktop
 
 
 %changelog
+* Mon Nov 30 2026 Carlos Prieto Ortiz <prietus@live.com> - 0.7.1-1
+- doFloatAtTextCursor: a manage hook that floats a window next to the text
+  cursor of the window you are typing in, for the windows of an input
+  method that are ordinary windows (the emoji list of IBus). It needs
+  river-fx 0.5.2.fx4 (river-fx-v1 version 6); centred otherwise
+
 * Sat Nov 28 2026 Carlos Prieto Ortiz <prietus@live.com> - 0.7.0-1
 - Rivermonad.Layout.Tabbed: one window at a time under a bar of tabs with
   their titles (drawn with pango and cairo, a new dependency)
