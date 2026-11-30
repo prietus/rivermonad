@@ -7,7 +7,7 @@
 %{?haskell_setup}
 
 Name:           %{pkg_name}
-Version:        0.7.1
+Version:        0.7.2
 Release:        1%{?dist}
 Summary:        Xmonad-style tiling window manager for the river Wayland compositor
 
@@ -71,10 +71,10 @@ BuildArch:      noarch
 Requires:       %{name} = %{version}-%{release}
 Requires:       waymobar >= 0.5.0
 Requires:       bgmonad
-Requires:       hasklets
+Requires:       hasklets >= 0.1.10.0
 Requires:       shotlet >= 0.1.1
 # Lock screen, idle, Super+Shift+L.
-Requires:       locklet
+Requires:       locklet >= 0.2.1
 Requires:       spacelet
 Requires:       polkit-gnome
 Requires:       cliphist
@@ -239,6 +239,14 @@ desktop-file-validate %{buildroot}%{_datadir}/wayland-sessions/%{name}.desktop
 
 
 %changelog
+* Mon Nov 30 2026 Carlos Prieto Ortiz <prietus@live.com> - 0.7.2-1
+- rivermonad-dotfiles: `theme <accent>` changes the accent colour of the
+  whole desktop (rivermonad, waymobar, hasklets, locklet, foot, fuzzel,
+  mako, GTK with Mochawaita, wallpaper) between the fourteen of Catppuccin
+  Mocha; `theme pick` offers them in fuzzel. It needs hasklets 0.1.10.0
+  and locklet 0.2.1
+- rivermonad-setup copies local/share/* to ~/.local/share/
+
 * Mon Nov 30 2026 Carlos Prieto Ortiz <prietus@live.com> - 0.7.1-1
 - doFloatAtTextCursor: a manage hook that floats a window next to the text
   cursor of the window you are typing in, for the windows of an input
