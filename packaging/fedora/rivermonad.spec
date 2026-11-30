@@ -107,6 +107,9 @@ Recommends:     powerline-fonts
 Recommends:     geoclue2
 # Dark GTK themes set by rivermonad-setup (gsettings).
 Recommends:     glib2
+# `theme <accent>` draws the wallpaper of an accent that has none.
+Recommends:     gcc
+Recommends:     ImageMagick
 # The browser on Super+B.
 Suggests:       firefox
 

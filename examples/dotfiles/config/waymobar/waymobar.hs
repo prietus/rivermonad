@@ -22,6 +22,10 @@ mauve    = "#cba6f7"; blue     = "#89b4fa"; sky      = "#89dceb"
 teal     = "#94e2d5"; green    = "#a6e3a1"; yellow   = "#f9e2af"
 peach    = "#fab387"; red      = "#f38ba8"; pink     = "#f5c2e7"
 
+-- | The accent colour. `theme <accent>` rewrites this line and rebuilds.
+accent :: String
+accent = "#cba6f7"
+
 ------------------------------------------------------------------------------
 -- Pill theme: a transparent bar where every widget is a rounded "island".
 -- The bar is 28 px high and floats 6 px from the screen edges (the same gap
@@ -154,7 +158,7 @@ clockMarkup a s = dateIcon ++ "  " ++ day ++ "    " ++ sym "schedule" ++ num ("<
   where
     (day, time) = break (== '|') s
     dateIcon = case agendaToday a of
-      e : _ -> iconAt 14 (fromMaybe mauve (eventColor e)) "event"
+      e : _ -> iconAt 14 (fromMaybe accent (eventColor e)) "event"
       []    -> sym1 "calendar_today"
 
 -- Battery: the level in seven steps, a bolt while charging, an alert when low.
@@ -182,7 +186,7 @@ myWorkspaces = workspaces defaultWorkspaces
         else ""
   , wsPadding = 11
     -- each workspace is a small pill inside the big one
-  , focusedStyle = wsPill { styleFg = Just base, styleBg = Just mauve }
+  , focusedStyle = wsPill { styleFg = Just base, styleBg = Just accent }
   , activeStyle  = wsPill { styleBg = Just surface1 }                    -- on this monitor
   , visibleStyle = wsHover { styleFg = Just yellow }                     -- on the other monitor
   , hiddenStyle  = wsHover { styleFg = Just subtext }
@@ -318,14 +322,14 @@ myNotifications = notifications defaultNotifications
   { notifLabel = \st ->
       (if nsDnd st then sym1 "notifications_off" else sym1 "notifications")
         ++ (if nsUnseen st > 0
-              then "  <span foreground='" ++ mauve ++ "'><b>" ++ num (show (nsUnseen st)) ++ "</b></span>"
+              then "  <span foreground='" ++ accent ++ "'><b>" ++ num (show (nsUnseen st)) ++ "</b></span>"
               else "")
   }
 
 -- The on-screen display, with the bar's icons and colours.
 myOsd :: OsdConfig
 myOsd = defaultOsd
-  { osdBarColor = mauve
+  { osdBarColor = accent
   , osdVolumeLabel = \muted p ->
       if muted then sym "volume_off" ++ "Muted"
       else sym (if p < 50 then "volume_down" else "volume_up") ++ "Volume  " ++ num (show p ++ "%")

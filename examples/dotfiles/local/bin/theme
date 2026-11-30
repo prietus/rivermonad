@@ -1,0 +1,200 @@
+#!/usr/bin/env bash
+# theme: one accent colour for the whole desktop (Catppuccin Mocha).
+#
+#   theme             show the current accent and the choices
+#   theme <accent>    switch to it
+#   theme pick        choose one in fuzzel
+#
+# What follows the accent, each only if it is set up for it:
+#   GTK and icons   mochawaita apply <accent>
+#   rivermonad      the line `accent = "#rrggbb"` of rivermonad.hs; recompiled and restarted
+#   waymobar        the same line in waymobar.hs; recompiled and restarted
+#   hasklets        "accent" in its config.json (it reloads by itself)
+#   locklet         "accent" in its config.json (read at the next lock)
+#   foot            ~/.config/foot/theme.ini, which foot.ini includes: the cursor
+#   fuzzel          ~/.config/fuzzel/theme.ini, which fuzzel.ini includes
+#   mako            ~/.config/mako/theme, which its config includes
+#   wallpaper       ~/.config/theme/wallpapers/<accent>.* -> ~/.config/wallpaper
+#                   (bgmonad follows the link). Put your own pictures there;
+#                   a missing one is drawn by ~/.local/share/theme/mocha-gen.c
+#                   (needs cc and ImageMagick; THEME_WALLPAPER_SIZE=3840x2160
+#                   and THEME_WALLPAPER_SEED=5 change its size and its shape)
+set -euo pipefail
+
+CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
+STATE="$CONFIG/theme/accent"
+WALLPAPERS="$CONFIG/theme/wallpapers"
+GENERATOR="${XDG_DATA_HOME:-$HOME/.local/share}/theme/mocha-gen.c"
+
+declare -A MOCHA=(
+  [rosewater]=f5e0dc [flamingo]=f2cdcd [pink]=f5c2e7 [mauve]=cba6f7
+  [red]=f38ba8 [maroon]=eba0ac [peach]=fab387 [yellow]=f9e2af
+  [green]=a6e3a1 [teal]=94e2d5 [sky]=89dceb [sapphire]=74c7ec
+  [blue]=89b4fa [lavender]=b4befe
+)
+ACCENTS=(rosewater flamingo pink mauve red maroon peach yellow green teal sky sapphire blue lavender)
+
+current() { cat "$STATE" 2>/dev/null || echo mauve; }
+say() { printf '%-11s %s\n' "$1" "$2"; }
+failed=()
+
+# set_accent_line FILE: rewrite its `accent = "#rrggbb"` line; false if it has none.
+set_accent_line() {
+  [ -f "$1" ] && grep -qE '^accent = "#[0-9a-fA-F]{6}"' "$1" || return 1
+  sed -i -E "s|^accent = \"#[0-9a-fA-F]{6}\"|accent = \"#$hex\"|" "$1"
+}
+
+# set_json_accent FILE: set the top-level "accent" key, leaving the rest of the
+# file as it is written.
+set_json_accent() {
+  python3 - "$1" "#$hex" <<'EOF'
+import json, os, re, sys
+path, colour = sys.argv[1:]
+old = open(path).read()
+new, n = re.subn(r'("accent"\s*:\s*)"[^"]*"', lambda m: m.group(1) + '"' + colour + '"', old, count=1)
+if not n:
+    comma = "," if json.loads(old) else ""
+    new = old.replace("{", '{\n  "accent": "%s"%s' % (colour, comma), 1)
+if new != old:
+    with open(path + ".tmp", "w") as f:
+        f.write(new)
+    os.replace(path + ".tmp", path)
+EOF
+}
+
+# draw_wallpaper ACCENT: make $WALLPAPERS/ACCENT.png with the generator; false
+# if it cannot.
+draw_wallpaper() {
+  [ -f "$GENERATOR" ] && command -v cc >/dev/null && command -v magick >/dev/null || return 1
+  local gen="${XDG_CACHE_HOME:-$HOME/.cache}/theme/mocha-gen" size="${THEME_WALLPAPER_SIZE:-3840x2160}"
+  if [ ! -x "$gen" ] || [ "$GENERATOR" -nt "$gen" ]; then
+    mkdir -p "$(dirname "$gen")"
+    cc -O2 -fopenmp -o "$gen" "$GENERATOR" -lm 2>/dev/null || cc -O2 -o "$gen" "$GENERATOR" -lm 2>/dev/null || return 1
+  fi
+  mkdir -p "$WALLPAPERS"
+  "$gen" 5 "${size%x*}" "${size#*x}" "${THEME_WALLPAPER_SEED:-5}" "$1" | magick ppm:- "$WALLPAPERS/.$1.tmp.png" &&
+    mv "$WALLPAPERS/.$1.tmp.png" "$WALLPAPERS/$1.png"
+}
+
+# includes FILE NAME: does FILE include NAME?
+includes() { [ -f "$1" ] && grep -qE "^include=.*/$2\$" "$1"; }
+
+apply() {
+  local name=$1
+  hex=${MOCHA[$name]}
+
+  # ---- files
+  if includes "$CONFIG/foot/foot.ini" theme.ini; then
+    printf '# Written by `theme`: do not edit.\n[colors-dark]\ncursor=11111b %s\n' "$hex" > "$CONFIG/foot/theme.ini"
+    # terminals already open: set their cursor colour (OSC 12)
+    local pid tty
+    for pid in $(pgrep -x foot || true); do
+      for tty in $(ps -o tty= --ppid "$pid" | sort -u); do
+        [ -w "/dev/$tty" ] && printf '\033]12;#%s\033\\' "$hex" > "/dev/$tty" || true
+      done
+    done
+    say foot "cursor"
+  fi
+
+  if includes "$CONFIG/fuzzel/fuzzel.ini" theme.ini; then
+    cat > "$CONFIG/fuzzel/theme.ini" <<EOF
+# Written by \`theme\`: do not edit.
+[colors]
+prompt=${hex}ff
+match=${hex}ff
+selection-match=${hex}ff
+border=${hex}aa
+EOF
+    say fuzzel "ok"
+  fi
+
+  if includes "$CONFIG/mako/config" theme; then
+    printf '# Written by `theme`: do not edit.\nborder-color=#%s\n' "$hex" > "$CONFIG/mako/theme"
+    if pgrep -x mako >/dev/null; then makoctl reload >/dev/null 2>&1 || failed+=(mako); fi
+    say mako "ok"
+  fi
+
+  if [ -f "$CONFIG/hasklets/config.json" ]; then
+    if set_json_accent "$CONFIG/hasklets/config.json"; then say hasklets "ok"; else failed+=(hasklets); fi
+  fi
+  if [ -f "$CONFIG/locklet/config.json" ]; then
+    if set_json_accent "$CONFIG/locklet/config.json"; then say locklet "ok (from the next lock)"; else failed+=(locklet); fi
+  fi
+
+  local picture
+  if ! compgen -G "$WALLPAPERS/$name.*" >/dev/null; then draw_wallpaper "$name" || true; fi
+  picture=$({ find -L "$WALLPAPERS" -maxdepth 1 -type f -name "$name.*" 2>/dev/null || true; } | sort | head -1)
+  if [ -n "$picture" ]; then
+    ln -sfn "$picture" "$CONFIG/wallpaper"
+    say wallpaper "$picture"
+  else
+    say wallpaper "unchanged (no $WALLPAPERS/$name.* and it could not be drawn)"
+  fi
+
+  # ---- GTK
+  if command -v mochawaita >/dev/null; then
+    if mochawaita apply "$name" >/dev/null 2>&1; then
+      say gtk "Mochawaita-$name (restart libadwaita apps to see it)"
+      local folders
+      folders=$(sed -n 's/^accent=//p' /etc/mochawaita.conf 2>/dev/null || true)
+      [ "${folders:-mauve}" = "$name" ] ||
+        say "" "folder icons stay ${folders:-mauve}: sudo mochawaita icons --system $name"
+    else
+      failed+=(gtk)
+    fi
+  fi
+
+  # ---- the two that are compiled: both at once, they take a few seconds
+  # (the kernel keeps 15 letters of the name of waymobar's compiled configuration)
+  local bar=0 wm=0 barpid='' wmpid='' barname
+  barname=$(printf 'waymobar-%s-linux' "$(uname -m)" | cut -c1-15)
+  if set_accent_line "$CONFIG/waymobar/waymobar.hs"; then
+    bar=1
+    if command -v waymobar-rebuild >/dev/null; then waymobar-rebuild >/dev/null 2>&1 & barpid=$!
+    else (waymobar --recompile && { pkill -x "$barname" || pkill -x waymobar || true; sleep 0.5; setsid -f waymobar; }) >/dev/null 2>&1 & barpid=$!
+    fi
+  fi
+  if set_accent_line "$CONFIG/rivermonad/rivermonad.hs"; then
+    wm=1
+    (rivermonad --recompile && rivermonad --restart) >/dev/null 2>&1 & wmpid=$!
+  fi
+  if [ "$bar" = 1 ]; then
+    if wait "$barpid"; then say waymobar "ok"; else failed+=(waymobar); fi
+  fi
+  if [ "$wm" = 1 ]; then
+    if wait "$wmpid"; then say rivermonad "ok"; else failed+=(rivermonad); fi
+  fi
+
+  mkdir -p "$(dirname "$STATE")"
+  echo "$name" > "$STATE"
+
+  if [ ${#failed[@]} -gt 0 ]; then
+    echo "theme: these did not take the change: ${failed[*]}" >&2
+    [ -t 1 ] || notify-send "theme: $name" "Did not change: ${failed[*]}" 2>/dev/null || true
+    return 1
+  fi
+  [ -t 1 ] || notify-send "theme" "$name" 2>/dev/null || true
+}
+
+case "${1:-}" in
+  "")
+    echo "accent: $(current)"
+    echo "choices: ${ACCENTS[*]}"
+    ;;
+  -h|--help)
+    sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'
+    ;;
+  pick)
+    choice=$(printf '%s\n' "${ACCENTS[@]}" | fuzzel --dmenu --prompt "accent ($(current))  ") || exit 0
+    [ -n "${MOCHA[$choice]:-}" ] || exit 0
+    apply "$choice"
+    ;;
+  *)
+    if [ -z "${MOCHA[$1]:-}" ]; then
+      echo "theme: unknown accent $1" >&2
+      echo "choices: ${ACCENTS[*]}" >&2
+      exit 2
+    fi
+    apply "$1"
+    ;;
+esac

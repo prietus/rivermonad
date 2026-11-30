@@ -1,6 +1,6 @@
 #!/bin/sh
 # Copy these dotfiles into your home: config/* -> ~/.config/, local/bin/* ->
-# ~/.local/bin/. Files that already exist are kept (pass --force to replace
+# ~/.local/bin/, local/share/* -> ~/.local/share/. Files that already exist are kept (pass --force to replace
 # them; the old file is saved with a .bak suffix).
 #
 # The rivermonad-dotfiles package installs this script as rivermonad-setup
@@ -22,8 +22,11 @@ config/hasklets/config.json
 config/river/init
 config/kanshi/config
 config/mako/config
+config/mako/theme
 config/fuzzel/fuzzel.ini
+config/fuzzel/theme.ini
 config/foot/foot.ini
+config/foot/theme.ini
 config/gammastep/config.ini
 config/xdg-desktop-portal/river-portals.conf
 config/xdg-desktop-portal-wlr/config
@@ -32,6 +35,8 @@ config/waybar/style.css
 local/bin/shot
 local/bin/screenrec
 local/bin/emoji
+local/bin/theme
+local/share/theme/mocha-gen.c
 '
 
 usage() {
@@ -72,6 +77,7 @@ dest() {   # dest FILE: where a file of the list goes
   case "$1" in
     config/*) echo "$config/${1#config/}" ;;
     local/bin/*) echo "$HOME/.local/bin/${1#local/bin/}" ;;
+    local/share/*) echo "${XDG_DATA_HOME:-$HOME/.local/share}/${1#local/share/}" ;;
   esac
 }
 

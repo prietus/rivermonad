@@ -6,9 +6,10 @@ status bar as floating pills, the [bgmonad](https://github.com/prietus/bgmonad)
 living wallpaper, the [hasklets](https://github.com/prietus/hasklets) desktop
 widgets, the [shotlet](https://github.com/prietus/shotlet) screenshot and
 recording toolbar, notifications, a Spotlight-like launcher and an emoji
-picker, all in Catppuccin Mocha colours. The layout
-mirrors the home directory: `config/` is `~/.config/`, `local/bin/` is
-`~/.local/bin/`.
+picker, all in Catppuccin Mocha colours with an accent you change with one
+command (`theme blue`). The layout mirrors the home directory: `config/` is
+`~/.config/`, `local/bin/` is `~/.local/bin/`, `local/share/` is
+`~/.local/share/`.
 
 | File | What it is |
 |---|---|
@@ -31,6 +32,9 @@ mirrors the home directory: `config/` is `~/.config/`, `local/bin/` is
 | `local/bin/shot` | screenshots: full, region, annotate (grim, slurp, swappy) |
 | `local/bin/screenrec` | screen recording on/off (wf-recorder) |
 | `local/bin/emoji` | emoji picker: type a name, Enter, it is typed in the focused window |
+| `local/bin/theme` | the accent colour of the whole desktop: `theme blue`, `theme pick` (see [Accent](#accent)) |
+| `local/share/theme/mocha-gen.c` | draws the wallpapers `theme` has no picture for |
+| `config/{foot/theme.ini,fuzzel/theme.ini,mako/theme}` | the accent of the terminal, the launcher and the notifications: written by `theme`, included by their configurations |
 
 ## Install
 
@@ -89,6 +93,29 @@ ever copied by `install.sh`, which only installs the files it lists.
 The wallpaper is whatever `~/.config/wallpaper` links to; point the link at
 another image and bgmonad crossfades to it. For a plain, still wallpaper,
 swap `spawnOnce "bgmonad"` for the swaybg line in `rivermonad.hs`.
+
+## Accent
+
+Everything is Catppuccin Mocha with one accent colour, mauve to begin with.
+`theme <accent>` changes it everywhere in a few seconds; `theme` alone lists
+the fourteen (`rosewater` `flamingo` `pink` `mauve` `red` `maroon` `peach`
+`yellow` `green` `teal` `sky` `sapphire` `blue` `lavender`) and `theme pick`
+offers them in fuzzel.
+
+| What | How it follows |
+|---|---|
+| rivermonad (border, tabs) and waymobar (workspace, agenda, OSD) | the line `accent = "#cba6f7"` of `rivermonad.hs` and `waymobar.hs` is rewritten; both are recompiled and restarted |
+| hasklets, locklet | `"accent"` in their `config.json` (hasklets reloads at once, locklet at the next lock); needs versions that know the key |
+| foot (cursor), fuzzel, mako | `foot/theme.ini`, `fuzzel/theme.ini` and `mako/theme`, included by their configurations |
+| GTK applications and icons | `mochawaita apply <accent>`, if [Mochawaita](https://aur.archlinux.org/packages/mochawaita-gtk-theme-git) is installed |
+| wallpaper | `~/.config/wallpaper` is pointed at `~/.config/theme/wallpapers/<accent>.*` |
+
+Put your own pictures in `~/.config/theme/wallpapers/`, named after the
+accent (`blue.jpg`). For an accent without one, `theme` draws
+`<accent>.png` there with `mocha-gen.c` (it needs `cc` and ImageMagick):
+flat bands from the dark base to the accent. `THEME_WALLPAPER_SIZE=2560x1440`
+and `THEME_WALLPAPER_SEED=9` change its size and its shape; delete the
+picture to have it drawn again.
 
 Fonts: the bar, the launcher and the notifications use **Inter**; the bar's
 icons are **Material Symbols** (the variable font, Rounded cut:

@@ -88,6 +88,9 @@ package_rivermonad-dotfiles() {
            'inter-font' 'noto-fonts-emoji' 'ttf-material-symbols-variable')
   optdepends=('powerline-fonts: Ubuntu Mono derivative Powerline, the font of foot.ini'
               'glib2: dark GTK themes set by rivermonad-setup (gsettings)'
+              'mochawaita-gtk-theme-git: GTK theme and icons that follow `theme <accent>`'
+              'gcc: `theme` draws the wallpaper of an accent that has none'
+              'imagemagick: `theme` draws the wallpaper of an accent that has none'
               'firefox: the browser on Super+B'
               'waybar: the alternative bar (needs the rivermonad modules, see contrib/waybar)')
 

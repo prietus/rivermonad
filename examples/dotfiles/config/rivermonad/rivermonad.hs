@@ -66,13 +66,17 @@ main = rivermonad $
 myProjects :: [Project]
 myProjects = []
 
+-- | The accent colour. `theme <accent>` rewrites this line and recompiles.
+accent :: String
+accent = "#cba6f7"
+
 myConfig :: XConfig
 myConfig = def
   { terminal           = "foot"
   , modMask            = mod4Mask            -- Super; use mod1Mask for Alt
   , borderWidth        = 2
   , normalBorderColor  = "#313244"
-  , focusedBorderColor = "#cba6f7"
+  , focusedBorderColor = accent
   , workspaces         = ["web", "code", "term"] ++ map show [4 .. 9 :: Int]
   , layoutHook         = myLayout
   , manageHook         = manageSpawn <> myManageHook
@@ -151,7 +155,7 @@ myLayout = Layout $ toggleLayouts (noBorders Full) $ smartBorders $ gapsWithEdge
   where
     -- one window at a time under a bar of tabs (M-j / M-k change tab)
     tabs = tabbed def
-      { activeColor = "#cba6f7", activeTextColor = "#1e1e2e", activeBorderColor = "#cba6f7"
+      { activeColor = accent, activeTextColor = "#1e1e2e", activeBorderColor = accent
       , inactiveColor = "#1e1e2e", inactiveTextColor = "#a6adc8", inactiveBorderColor = "#313244"
       , fontName = "Inter Medium 10", decoHeight = 26 }
     -- a window alone is centred at 60% of the width instead of stretched

@@ -2,7 +2,8 @@
 font=Inter 10
 background-color=#1e1e2ef2
 text-color=#cdd6f4
-border-color=#cba6f7
+# The accent colour (border-color): written by `theme <accent>`.
+include=~/.config/mako/theme
 border-size=1
 border-radius=14
 padding=12
