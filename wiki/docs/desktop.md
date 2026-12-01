@@ -117,7 +117,7 @@ theme pick       # choose in fuzzel
 
 It rewrites the line `accent = "#cba6f7"` of `rivermonad.hs` and
 `waymobar.hs` and recompiles and restarts both, sets `"accent"` in the
-configuration of hasklets and locklet, writes the small files foot, fuzzel
+configuration of hasklets, locklet and shotlet, writes the small files foot, fuzzel
 and mako include, applies the
 [Mochawaita](https://aur.archlinux.org/packages/mochawaita-gtk-theme-git)
 GTK theme of that accent if it is installed, and points

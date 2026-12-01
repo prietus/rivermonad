@@ -11,6 +11,7 @@
 #   waymobar        the same line in waymobar.hs; recompiled and restarted
 #   hasklets        "accent" in its config.json (it reloads by itself)
 #   locklet         "accent" in its config.json (read at the next lock)
+#   shotlet         "accent" in its config.json (read the next time it opens)
 #   foot            ~/.config/foot/theme.ini, which foot.ini includes: the cursor
 #   fuzzel          ~/.config/fuzzel/theme.ini, which fuzzel.ini includes
 #   mako            ~/.config/mako/theme, which its config includes
@@ -121,6 +122,10 @@ EOF
     if set_json_accent "$CONFIG/locklet/config.json"; then say locklet "ok (from the next lock)"; else failed+=(locklet); fi
   fi
 
+  if [ -f "$CONFIG/shotlet/config.json" ]; then
+    if set_json_accent "$CONFIG/shotlet/config.json"; then say shotlet "ok"; else failed+=(shotlet); fi
+  fi
+
   local picture
   if ! compgen -G "$WALLPAPERS/$name.*" >/dev/null; then draw_wallpaper "$name" || true; fi
   picture=$({ find -L "$WALLPAPERS" -maxdepth 1 -type f -name "$name.*" 2>/dev/null || true; } | sort | head -1)
@@ -185,7 +190,7 @@ case "${1:-}" in
     echo "choices: ${ACCENTS[*]}"
     ;;
   -h|--help)
-    sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'
     ;;
   pick)
     choice=$(printf '%s\n' "${ACCENTS[@]}" | fuzzel --dmenu --prompt "accent ($(current))  ") || exit 0
