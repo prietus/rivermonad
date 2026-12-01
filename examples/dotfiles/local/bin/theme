@@ -135,10 +135,13 @@ EOF
   if command -v mochawaita >/dev/null; then
     if mochawaita apply "$name" >/dev/null 2>&1; then
       say gtk "Mochawaita-$name (restart libadwaita apps to see it)"
+      # an older mochawaita has one folder colour for everybody
       local folders
       folders=$(sed -n 's/^accent=//p' /etc/mochawaita.conf 2>/dev/null || true)
-      [ "${folders:-mauve}" = "$name" ] ||
-        say "" "folder icons stay ${folders:-mauve}: sudo mochawaita icons --system $name"
+      if [ "${folders:-mauve}" != "$name" ] &&
+         [ "$(gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null)" = "'Mochawaita'" ]; then
+        say "" "folder icons stay ${folders:-mauve}: update mochawaita, or sudo mochawaita icons --system $name"
+      fi
     else
       failed+=(gtk)
     fi
