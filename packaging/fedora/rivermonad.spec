@@ -7,7 +7,7 @@
 %{?haskell_setup}
 
 Name:           %{pkg_name}
-Version:        0.7.2
+Version:        0.7.3
 Release:        1%{?dist}
 Summary:        Xmonad-style tiling window manager for the river Wayland compositor
 
@@ -72,7 +72,7 @@ Requires:       %{name} = %{version}-%{release}
 Requires:       waymobar >= 0.5.0
 Requires:       bgmonad
 Requires:       hasklets >= 0.1.10.0
-Requires:       shotlet >= 0.1.1
+Requires:       shotlet >= 0.1.3
 # Lock screen, idle, Super+Shift+L.
 Requires:       locklet >= 0.2.1
 Requires:       spacelet
@@ -239,6 +239,11 @@ desktop-file-validate %{buildroot}%{_datadir}/wayland-sessions/%{name}.desktop
 
 
 %changelog
+* Tue Dec 01 2026 Carlos Prieto Ortiz <prietus@live.com> - 0.7.3-1
+- rivermonad-dotfiles: `theme` also sets the accent of shotlet (it needs
+  shotlet 0.1.3), and no longer suggests sudo for the folder icons when
+  mochawaita gives the user folders in their accent
+
 * Mon Nov 30 2026 Carlos Prieto Ortiz <prietus@live.com> - 0.7.2-1
 - rivermonad-dotfiles: `theme <accent>` changes the accent colour of the
   whole desktop (rivermonad, waymobar, hasklets, locklet, foot, fuzzel,
