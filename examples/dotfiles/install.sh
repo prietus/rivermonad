@@ -19,6 +19,7 @@ config/waymobar/build
 config/bgmonad/bgmonad.hs
 config/bgmonad/build
 config/hasklets/config.json
+config/docklet/config.json
 config/river/init
 config/kanshi/config
 config/mako/config
@@ -38,6 +39,10 @@ local/bin/emoji
 local/bin/theme
 local/share/theme/mocha-gen.c
 '
+# The wallpapers of `theme`, one for each accent.
+for a in rosewater flamingo pink mauve red maroon peach yellow green teal sky sapphire blue lavender; do
+  files="$files config/theme/wallpapers/$a.png"
+done
 
 usage() {
   echo "usage: $(basename "$0") [--force] [--list]"
@@ -94,6 +99,16 @@ copy() {   # copy SRC DEST
   [ -e "$2" ] && cp -p "$2" "$2.bak"
   cp -p "$1" "$2"
   echo "installed $2"
+  case "$2" in */waymobar/waymobar.hs) glass "$2" ;; esac
+}
+
+# The pills of the bar are glass on river-fx, which blurs what is behind
+# them. Plain river does not: make them nearly opaque there.
+glass() {   # glass WAYMOBAR.HS
+  case "$(river -version 2>&1)" in
+    *fx*) ;;
+    *) sed -i 's/^pillAlpha = "99"$/pillAlpha = "e6"/' "$1" ;;
+  esac
 }
 
 for f in $files; do
@@ -121,10 +136,17 @@ dark gtk-theme Adwaita-dark "'Adwaita'"
 
 [ "$list" = yes ] && exit 0
 
+# The wallpaper (bgmonad, started by rivermonad.hs, shows it): the one of
+# the accent, unless you already have one.
 if [ ! -e "$config/wallpaper" ]; then
+  accent="$(cat "$config/theme/accent" 2>/dev/null || echo mauve)"
+  if [ -f "$config/theme/wallpapers/$accent.png" ]; then
+    ln -sfn "$config/theme/wallpapers/$accent.png" "$config/wallpaper"
+    echo "linked    $config/wallpaper -> theme/wallpapers/$accent.png"
+  fi
   echo
-  echo "Pick a wallpaper (bgmonad, started by rivermonad.hs, shows it):"
-  echo "  ln -sfn /path/to/image $config/wallpaper"
+  echo "Another accent colour, with its wallpaper: theme pick (Super+Ctrl+T)."
+  echo "A picture of your own: ln -sfn /path/to/image $config/wallpaper"
 fi
 echo
 echo "Log out and choose \"river + rivermonad\" on the login screen, or press"

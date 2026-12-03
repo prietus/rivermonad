@@ -256,18 +256,24 @@ install them in this order:
 4. [shotlet](https://aur.archlinux.org/packages/shotlet), the screenshot
    and recording toolbar
 5. [locklet](https://aur.archlinux.org/packages/locklet), the lock screen
-6. [spacelet](https://aur.archlinux.org/packages/spacelet), the overview of the workspaces
-7. [rivermonad](https://aur.archlinux.org/packages/rivermonad) and
-   [rivermonad-dotfiles](https://aur.archlinux.org/packages/rivermonad-dotfiles),
-   which are built together from the same PKGBUILD
+6. [rivermonad](https://aur.archlinux.org/packages/rivermonad), the window manager
+7. [spacelet](https://aur.archlinux.org/packages/spacelet), the overview of
+   the workspaces, and [docklet](https://aur.archlinux.org/packages/docklet),
+   the dock (both need rivermonad)
+8. [rivermonad-dotfiles](https://aur.archlinux.org/packages/rivermonad-dotfiles),
+   built from the same PKGBUILD as rivermonad
 
 By hand:
 
 ```sh
-for p in waymobar bgmonad hasklets shotlet locklet spacelet rivermonad; do
+for p in waymobar bgmonad hasklets shotlet locklet rivermonad spacelet docklet; do
   git clone https://aur.archlinux.org/$p.git
-  (cd $p && makepkg -si)
+  case $p in
+    rivermonad) (cd $p && makepkg -si --pkg rivermonad) ;;   # the window manager alone
+    *) (cd $p && makepkg -si) ;;
+  esac
 done
+(cd rivermonad && makepkg -si)                               # and rivermonad-dotfiles
 ```
 
 An AUR helper works out the order by itself: `paru -S rivermonad-dotfiles`
@@ -278,10 +284,11 @@ A package does not write in your home, so the configuration is installed in
 
 ```sh
 rivermonad-setup           # never overwrites; --force replaces and keeps a .bak, --list only shows
-ln -sfn /path/to/image ~/.config/wallpaper
 ```
 
-Then log out and choose "river + rivermonad" on the login screen. If you
+Then log out and choose "river + rivermonad" on the login screen. The
+wallpaper is the one of the accent colour (`theme pick`, `Super+Ctrl+T`);
+for a picture of your own, `ln -sfn /path/to/image ~/.config/wallpaper`. If you
 log in before running `rivermonad-setup`, rivermonad starts with its
 defaults (`Super+Shift+Enter` opens a terminal) and a notification reminds
 you of the command.

@@ -1,0 +1,11 @@
+{
+  "position": "left",
+  "autohide": true,
+  "attached": true,
+  "icon_size": 40,
+  "margin": 6,
+  "pinned": [
+    "foot.desktop",
+    "firefox.desktop"
+  ]
+}

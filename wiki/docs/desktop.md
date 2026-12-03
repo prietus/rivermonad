@@ -79,6 +79,24 @@ workspaces (river can capture any window): click a window to go to it,
 drag it onto another workspace to move it, type to find it. `Super+A` or
 the top-left hot corner in the dotfiles.
 
+## docklet, the dock
+
+[docklet](https://github.com/prietus/docklet) is a dock: the pinned and the
+running applications in a pill hidden at an edge of the screen, which comes
+out when the pointer is pushed against it (the left edge in the dotfiles;
+`~/.config/docklet/config.json`).
+
+```haskell
+      spawnOnce "docklet"
+```
+
+## Log out, reboot, power off
+
+In the dotfiles they are in waymobar's side panel, hidden at the right
+edge: push the pointer against it for a column of buttons (accent colour,
+rebuild waymobar or rivermonad, lock, log out, reboot, power off; the last
+three ask first). `Super+Shift+Q` ends the session too.
+
 ## locklet, the lock screen
 
 [locklet](https://github.com/prietus/locklet) locks the screen over the
@@ -88,7 +106,8 @@ blurred bgmonad wallpaper and locks on its own after a while without input.
 
 Applications that need administrator rights (Disks, date and time, package
 installers) ask for your password through a polkit agent; without one they
-fail without saying why. The dotfiles start `polkit-gnome`:
+fail without saying why. The dotfiles start `polkit-gnome` (on Fedora,
+which no longer has it, the package starts `mate-polkit`):
 
 ```haskell
       spawnOnce "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1"
@@ -112,7 +131,7 @@ changes it everywhere in a few seconds:
 ```sh
 theme            # the current accent and the fourteen choices
 theme blue       # switch
-theme pick       # choose in fuzzel
+theme pick       # choose in fuzzel (Super+Ctrl+T, or the palette in the bar's side panel)
 ```
 
 It rewrites the line `accent = "#cba6f7"` of `rivermonad.hs` and
@@ -121,9 +140,10 @@ configuration of hasklets, locklet and shotlet, writes the small files foot, fuz
 and mako include, applies the
 [Mochawaita](https://aur.archlinux.org/packages/mochawaita-gtk-theme-git)
 GTK theme of that accent if it is installed, and points
-`~/.config/wallpaper` at `~/.config/theme/wallpapers/<accent>.*`. An accent
-without a picture gets one drawn (it needs `cc` and ImageMagick); put your
-own there to use them instead. The details are in the
+`~/.config/wallpaper` at `~/.config/theme/wallpapers/<accent>.*`. The
+dotfiles come with a wallpaper for each accent; put your own there to use
+them instead (an accent without a picture gets one drawn, which needs `cc`
+and ImageMagick). The details are in the
 [dotfiles' README](https://github.com/prietus/rivermonad/tree/main/examples/dotfiles#accent).
 
 ## Everything else

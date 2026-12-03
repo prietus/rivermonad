@@ -42,8 +42,12 @@ rivermonad-dotfiles depends on the rest of the desktop, whose PKGBUILDs are
 in their repositories (`packaging/arch/`): build and install
 [waymobar](https://github.com/prietus/waymobar),
 [bgmonad](https://github.com/prietus/bgmonad),
-[hasklets](https://github.com/prietus/hasklets) and
-[shotlet](https://github.com/prietus/shotlet) first, then:
+[hasklets](https://github.com/prietus/hasklets),
+[shotlet](https://github.com/prietus/shotlet),
+[locklet](https://github.com/prietus/locklet),
+[spacelet](https://github.com/prietus/spacelet) and
+[docklet](https://github.com/prietus/docklet) first (the last two need
+rivermonad itself: `makepkg -si --pkg rivermonad` before them), then:
 
 ```sh
 makepkg -si                # both packages
@@ -61,16 +65,29 @@ builds the RPMs of every repository (their `packaging/fedora/*.spec`) in
 order and installs them.
 
 ```sh
-packaging/fedora/build-desktop.sh             # --with-luna adds luna, --no-install only builds
+packaging/fedora/build-desktop.sh             # see the options below
 rivermonad-setup                              # as your user: copies the dotfiles to ~/.config
-ln -sfn /path/to/image ~/.config/wallpaper
 ```
+
+| Option | |
+|---|---|
+| `--river-fx` | build [river-fx](https://github.com/prietus/river-fx) (river drawn with SceneFX: rounded corners, translucency, blur, shadows) and install it in place of Fedora's river. Without the option Fedora's river is used, and a river-fx installed earlier is swapped back |
+| `--head` | build the last commit of each checkout instead of the release its spec names: to try work that is not released yet |
+| `--with-luna` | also build luna |
+| `--no-install` | only build |
+
+river-fx provides `river` and conflicts with it, so rivermonad's dependency
+is met by either. The same configuration works on both: rivermonad uses
+the effects only when the compositor offers them. The one difference is
+the bar, whose pills are glass on river-fx and nearly opaque on river
+(`pillAlpha` in `waymobar.hs`; `rivermonad-setup` writes the one for the
+river that is installed).
 
 It uses the checkouts next to this one (`../waymobar`, `../bgmonad`...)
 and clones the ones that are missing. The order is
 `material-symbols-rounded-fonts` (the bar's icon font, not in Fedora; its
-spec is here), waymobar, bgmonad, hasklets, shotlet, locklet and
-rivermonad. Like the PKGBUILD, `rivermonad.spec` builds
+spec is here), waymobar, bgmonad, hasklets, shotlet, locklet, spacelet,
+docklet and rivermonad. Like the PKGBUILD, `rivermonad.spec` builds
 **rivermonad-dotfiles** (`noarch`) too, which depends on all of them.
 
 hasklets takes longest: Fedora lacks some of the GTK 4 bindings it needs

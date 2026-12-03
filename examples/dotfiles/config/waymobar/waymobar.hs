@@ -4,6 +4,7 @@
 -- waymobar rebuilds this file when it changes; check it with
 -- `waymobar --recompile`. Reload: `pkill -x waymobar-aarch6; waymobar &`
 -- Docs: https://github.com/prietus/waymobar
+import Control.Monad (when)
 import Data.List (isInfixOf, stripPrefix)
 import Data.Maybe (fromMaybe)
 import Control.Exception (SomeException, try)
@@ -33,10 +34,18 @@ accent = "#cba6f7"
 -- Icons are Material Symbols (the variable font, "Rounded" cut, filled),
 -- drawn in white; see 'sym' below.
 
--- | The look of every pill: slightly translucent, no border.
+-- | How opaque the pills are, the last two figures of "#rrggbbaa". On
+-- river-fx (https://github.com/prietus/river-fx) rivermonad blurs what is
+-- behind the bar, so they can be glass: "99". On plain river nothing is
+-- blurred and text behind them would show through: "e6". rivermonad-setup
+-- writes the one for the river that is installed.
+pillAlpha :: String
+pillAlpha = "99"
+
+-- | The look of every pill: translucent, no border.
 pill :: Style
 pill = noStyle
-  { styleBg      = Just (base ++ "e6")
+  { styleBg      = Just (base ++ pillAlpha)
   , styleRadius  = Just 14
   , stylePadding = Just 13
   }
@@ -70,8 +79,12 @@ main = waymobar def
       [ (TopLeftCorner, spawn "spacelet")      -- the overview of the workspaces
       , (BottomRightCorner, spawn "locklet")   -- lock the screen (locklet)
       ]
+    -- push the pointer against the right edge of the screen
+  , sidePanel = Just mySidePanel
   , left =
-      [ myWorkspaces
+        -- a click shows the installed applications
+      [ inClickablePill (appLauncher myLauncher (iconAt 14 accent "apps"))
+      , myWorkspaces
       , inClickablePill (layoutName layoutLabel)
       , inPill hiddenWindows
       ]
@@ -92,10 +105,39 @@ main = waymobar def
       , groupStyle pill { stylePadding = Just 8 } (tray defaultTray { traySymbolicColor = white })
         -- the date is also the calendar: the agenda opens with the pointer on it
       , inClickablePill (withCalendar myCalendar (clock "%a %d %b|%H:%M"))
-        -- log out: asks to confirm, closes every window, then back to GDM
-      , inClickablePill (logoutButton (sym1 "power_settings_new"))
       ]
   }
+
+-- | Hidden at the right edge: a column of icons to change the accent
+-- colour, rebuild and restart waymobar or rivermonad, lock, log out, reboot
+-- and power off; with the pointer on one, a popover beside it says what it
+-- does. Logging out, rebooting and powering off ask first.
+mySidePanel :: SidePanel
+mySidePanel = defaultSidePanel
+  { panelRowHeight = 42   -- square buttons
+  , panelWidgets =
+      [ button "palette" "Accent colour" $ spawnOnClick "theme pick" . text
+      , button "toolbar" "Rebuild waymobar" $
+          onClick (\c -> when (clickButton c == LeftButton) restartWaymobar) . text
+      , button "grid_view" "Rebuild rivermonad" $
+          spawnOnClick "rivermonad --recompile && rivermonad --restart" . text
+      , button "lock" "Lock" $ spawnOnClick "locklet" . text
+        -- closes every window, then back to the login screen
+      , button "logout" "Log out" logoutButton
+      , button "restart_alt" "Reboot" $
+          confirmOnClick "Reboot" (spawn "systemctl reboot") . text
+      , button "power_settings_new" "Power off" $
+          confirmOnClick "Power off" (spawn "systemctl poweroff") . text
+      ]
+  }
+  where
+    -- an icon that says what it does while the pointer is on it
+    button name tip widget = hoverMarkup (const tip) (widget (sym1 name))
+
+-- | The applications, like GNOME's grid: seven columns, six rows at once
+-- (the wheel scrolls the rest).
+myLauncher :: LauncherConfig
+myLauncher = defaultLauncher { launcherColumns = 7, launcherRows = 6 }
 
 -- | The colour of the icons.
 white :: String

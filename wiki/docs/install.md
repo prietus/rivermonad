@@ -17,16 +17,22 @@ this order:
    (the first build compiles the GTK bindings and takes a while)
 4. [shotlet](https://aur.archlinux.org/packages/shotlet), the screenshot and recording toolbar
 5. [locklet](https://aur.archlinux.org/packages/locklet), the lock screen
-6. [spacelet](https://aur.archlinux.org/packages/spacelet), the overview of the workspaces
-7. [rivermonad](https://aur.archlinux.org/packages/rivermonad) and
-   [rivermonad-dotfiles](https://aur.archlinux.org/packages/rivermonad-dotfiles),
-   built together from the same PKGBUILD
+6. [rivermonad](https://aur.archlinux.org/packages/rivermonad), the window manager
+7. [spacelet](https://aur.archlinux.org/packages/spacelet), the overview of
+   the workspaces, and [docklet](https://aur.archlinux.org/packages/docklet),
+   the dock (both need rivermonad)
+8. [rivermonad-dotfiles](https://aur.archlinux.org/packages/rivermonad-dotfiles),
+   built from the same PKGBUILD as rivermonad
 
 ```sh
-for p in waymobar bgmonad hasklets shotlet locklet spacelet rivermonad; do
+for p in waymobar bgmonad hasklets shotlet locklet rivermonad spacelet docklet; do
   git clone https://aur.archlinux.org/$p.git
-  (cd $p && makepkg -si)
+  case $p in
+    rivermonad) (cd $p && makepkg -si --pkg rivermonad) ;;   # the window manager alone
+    *) (cd $p && makepkg -si) ;;
+  esac
 done
+(cd rivermonad && makepkg -si)                               # and rivermonad-dotfiles
 ```
 
 An AUR helper works the order out by itself: `paru -S rivermonad-dotfiles`
@@ -38,10 +44,11 @@ your user:
 
 ```sh
 rivermonad-setup           # never overwrites; --force replaces and keeps a .bak, --list only shows
-ln -sfn /path/to/image ~/.config/wallpaper
 ```
 
-Then log out and choose **river + rivermonad** on the login screen. If you
+Then log out and choose **river + rivermonad** on the login screen. The
+wallpaper is the one of the accent colour (`theme pick`, `Super+Ctrl+T`);
+for a picture of your own, `ln -sfn /path/to/image ~/.config/wallpaper`. If you
 log in before running `rivermonad-setup`, rivermonad starts with its
 defaults (`Super+Shift+Enter` opens a terminal) and a notification
 reminds you of the command.
@@ -55,16 +62,20 @@ reminds you of the command.
 
 Every repository has its spec in `packaging/fedora/` (Fedora 43 still has
 river 0.3). For the complete desktop, one script builds the RPMs in order
-(waymobar, bgmonad, hasklets, shotlet, locklet, rivermonad and
-rivermonad-dotfiles) and installs them, cloning the repositories that are
-not next to the rivermonad checkout:
+(waymobar, bgmonad, hasklets, shotlet, locklet, spacelet, docklet,
+rivermonad and rivermonad-dotfiles) and installs them, cloning the
+repositories that are not next to the rivermonad checkout:
 
 ```sh
 git clone https://github.com/prietus/rivermonad
-rivermonad/packaging/fedora/build-desktop.sh   # --with-luna adds luna
+rivermonad/packaging/fedora/build-desktop.sh   # --river-fx: river-fx instead of river; --with-luna adds luna
 rivermonad-setup                               # as your user, like on Arch
-ln -sfn /path/to/image ~/.config/wallpaper
 ```
+
+With `--river-fx` the script also builds
+[river-fx](https://github.com/prietus/river-fx) (river drawn with SceneFX:
+rounded corners, translucency, blur, shadows) and installs it in place of
+Fedora's river; run the script again without the option to go back.
 
 hasklets takes a while: its spec also builds the GTK 4 bindings Fedora
 does not have. Like other Haskell packages, rivermonad is split in two:

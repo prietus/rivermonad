@@ -4,7 +4,8 @@ The configuration of a working river + rivermonad desktop on Arch Linux:
 tiling with 6 px gaps, the [waymobar](https://github.com/prietus/waymobar)
 status bar as floating pills, the [bgmonad](https://github.com/prietus/bgmonad)
 living wallpaper, the [hasklets](https://github.com/prietus/hasklets) desktop
-widgets, the [shotlet](https://github.com/prietus/shotlet) screenshot and
+widgets, the [docklet](https://github.com/prietus/docklet) dock, the
+[shotlet](https://github.com/prietus/shotlet) screenshot and
 recording toolbar, notifications, a Spotlight-like launcher and an emoji
 picker, all in Catppuccin Mocha colours with an accent you change with one
 command (`theme blue`). The layout mirrors the home directory: `config/` is
@@ -15,11 +16,13 @@ command (`theme blue`). The layout mirrors the home directory: `config/` is
 |---|---|
 | `config/rivermonad/rivermonad.hs` | the window manager: layouts, rules, keys |
 | `config/rivermonad/build` | compiles it against a rivermonad checkout (`$RIVERMONAD_SRC`) |
-| `config/waymobar/waymobar.hs` | the bar: workspaces, layout, hidden windows, title, media, network (Wi-Fi menu), weather, volume, CPU, memory, battery, shotlet button, tray, clock with the calendar's agenda, log out; Material Symbols icons |
+| `config/waymobar/waymobar.hs` | the bar: applications grid, workspaces, layout, hidden windows, task bar, media, network (Wi-Fi menu), weather, volume, CPU, memory, battery, shotlet button, tray, clock with the calendar's agenda; at the right edge of the screen, a side panel: accent colour, rebuild, lock, log out, reboot, power off; Material Symbols icons |
 | `config/waymobar/build` | compiles it against a waymobar checkout (`$WAYMOBAR_SRC`) |
 | `config/bgmonad/bgmonad.hs` | the wallpaper: `~/.config/wallpaper` with a slow flow and a parallax between workspaces |
 | `config/bgmonad/build` | compiles it against a bgmonad checkout (`$BGMONAD_SRC`) |
 | `config/hasklets/config.json` | the desktop widgets: weather, CPU/memory/network, media player, disks, processes, calendar |
+| `config/docklet/config.json` | the dock, hidden at the left edge: the pinned applications and the running ones |
+| `config/theme/wallpapers/` | a wallpaper for each accent colour (`theme` links `~/.config/wallpaper` to the one of the accent) |
 | `config/river/init` | session start: environment, portals, kanshi, rivermonad |
 | `config/kanshi/config` | monitor resolution, scale and VRR |
 | `config/mako/config` | notifications |
@@ -33,7 +36,7 @@ command (`theme blue`). The layout mirrors the home directory: `config/` is
 | `local/bin/screenrec` | screen recording on/off (wf-recorder) |
 | `local/bin/emoji` | emoji picker: type a name, Enter, it is typed in the focused window |
 | `local/bin/theme` | the accent colour of the whole desktop: `theme blue`, `theme pick` (see [Accent](#accent)) |
-| `local/share/theme/mocha-gen.c` | draws the wallpapers `theme` has no picture for |
+| `local/share/theme/mocha-gen.c` | what drew those wallpapers; `theme` draws again one that is missing |
 | `config/{foot/theme.ini,fuzzel/theme.ini,mako/theme}` | the accent of the terminal, the launcher and the notifications: written by `theme`, included by their configurations |
 
 ## Install
@@ -49,7 +52,6 @@ sudo pacman -S foot fuzzel mako kanshi grim slurp swappy wl-clipboard \
   gtk4 gtk4-layer-shell gobject-introspection curl python-gobject
 examples/dotfiles/install.sh          # never overwrites (use --force to replace, keeps .bak)
 contrib/session/install.sh --system   # river-session + login screen entry
-ln -sfn /path/to/image ~/.config/wallpaper
 ```
 
 (The package names are Arch's; on Debian/Ubuntu they are `mako-notifier`,
@@ -74,6 +76,21 @@ and link it into `~/.local/bin` (its README). `Super+Shift+S` and the button
 in the bar open it; the `Print` keys keep using the plain `shot` and
 `screenrec` scripts, and either can stop a recording started by the other.
 
+[docklet](https://github.com/prietus/docklet) is one Python file too: push
+the pointer against the left edge of the screen for the dock. Right-click
+an icon to pin it or unpin it; the pinned ones are kept in
+`config/docklet/config.json`.
+
+The right edge has waymobar's side panel: the accent colour, rebuild and
+restart waymobar or rivermonad, lock, log out, reboot and power off (the
+last three ask first).
+
+On [river-fx](https://github.com/prietus/river-fx) (river drawn with
+SceneFX) windows get rounded corners, translucency, blur and shadows, and
+the pills of the bar are glass. On plain river none of that is drawn, and
+`install.sh` makes the pills nearly opaque (`pillAlpha` in `waymobar.hs`:
+`"99"` for river-fx, `"e6"` for river).
+
 [locklet](https://github.com/prietus/locklet) locks the screen
 (`Super+Shift+L`, the bottom-right hot corner, and on its own after 10
 minutes without input). [orion](https://github.com/prietus/orion) (mail)
@@ -90,8 +107,9 @@ in a separate file (`~/.config/waymobar/icloud-password`, `chmod 600`), and
 hasklets keeps its own in `~/.config/hasklets/accounts.json`. Neither is
 ever copied by `install.sh`, which only installs the files it lists.
 
-The wallpaper is whatever `~/.config/wallpaper` links to; point the link at
-another image and bgmonad crossfades to it. For a plain, still wallpaper,
+The wallpaper is whatever `~/.config/wallpaper` links to: `install.sh`
+links it to the wallpaper of the accent, unless you already have one. Point
+the link at another image and bgmonad crossfades to it. For a plain, still wallpaper,
 swap `spawnOnce "bgmonad"` for the swaybg line in `rivermonad.hs`.
 
 ## Accent
@@ -100,7 +118,8 @@ Everything is Catppuccin Mocha with one accent colour, mauve to begin with.
 `theme <accent>` changes it everywhere in a few seconds; `theme` alone lists
 the fourteen (`rosewater` `flamingo` `pink` `mauve` `red` `maroon` `peach`
 `yellow` `green` `teal` `sky` `sapphire` `blue` `lavender`) and `theme pick`
-offers them in fuzzel.
+offers them in fuzzel: `Super+Ctrl+T`, or the palette in the bar's side
+panel.
 
 | What | How it follows |
 |---|---|
@@ -111,10 +130,10 @@ offers them in fuzzel.
 | GTK applications and icons | `mochawaita apply <accent>`, if [Mochawaita](https://aur.archlinux.org/packages/mochawaita-gtk-theme-git) is installed |
 | wallpaper | `~/.config/wallpaper` is pointed at `~/.config/theme/wallpapers/<accent>.*` |
 
-Put your own pictures in `~/.config/theme/wallpapers/`, named after the
-accent (`blue.jpg`). For an accent without one, `theme` draws
-`<accent>.png` there with `mocha-gen.c` (it needs `cc` and ImageMagick):
-flat bands from the dark base to the accent. `THEME_WALLPAPER_SIZE=2560x1440`
+`~/.config/theme/wallpapers/` has a picture for each accent, flat bands
+from the dark base to the accent; replace them with your own, named after
+the accent (`blue.jpg`). For an accent without one, `theme` draws
+`<accent>.png` there with `mocha-gen.c` (it needs `cc` and ImageMagick). `THEME_WALLPAPER_SIZE=2560x1440`
 and `THEME_WALLPAPER_SEED=9` change its size and its shape; delete the
 picture to have it drawn again.
 
@@ -143,6 +162,7 @@ rivermonad's defaults. The main ones:
 | `Super+I` | emoji picker |
 | `Super+C`, `Super+Ctrl+C` | clipboard history in fuzzel (the entry picked is copied again), clear it |
 | `Super+Shift+N` | night light off / on |
+| `Super+Ctrl+T` | accent colour of the whole desktop, with its wallpaper (`theme pick`) |
 | `Super+J` / `Super+K`, `Super+Enter` | focus next / previous, swap with master |
 | `Super+Ctrl+arrows`, `Super+Ctrl+Shift+arrows` | focus / swap with the window beside it on screen |
 | `Alt+Tab`, `Super+Ctrl+W` | previous window anywhere, every window by recent use |

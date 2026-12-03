@@ -81,8 +81,9 @@ myConfig = def
   , layoutHook         = myLayout
   , manageHook         = manageSpawn <> myManageHook
     -- windows slide to their place and workspaces slide in and out
-    -- (on river-fx a window that closes also shrinks a little)
-  , animations         = Just def { animDuration = 200, animCloseScale = 0.9 }
+    -- (on river-fx a window that closes also shrinks a little, and one
+    -- that changes size cross-fades)
+  , animations         = Just def { animDuration = 200, animCloseScale = 0.9, animResizeFade = True }
     -- rounded corners, slightly translucent inactive windows and blur.
     -- Only on river-fx (https://github.com/prietus/river-fx); on plain
     -- river they do nothing
@@ -92,8 +93,13 @@ myConfig = def
       , fxBlurParams = Just def { bpNoise = 0.03, bpSaturation = 1.3 }
         -- windows with an opacity of their own, focused or not
       , fxOpacityRules = [ (appId =? "mpv", 1) ]
-        -- the launcher and the notifications fade in and out
-      , fxLayers = [ (layerEffects "launcher") { leFade = 150 }
+        -- the focused window's shadow in the accent colour: a glow
+      , fxFocusedShadowColor = Just accent
+        -- effects for layer surfaces, by namespace. Glass: blur behind the
+        -- pills of the bar (see pillAlpha in waymobar.hs) and the launcher
+      , fxLayers = [ (layerEffects "waymobar") { leBlur = 1 }
+                   , (layerEffects "launcher") { leBlur = 1, leCornerRadius = 16, leFade = 150 }
+                     -- notifications fade in and out
                    , (layerEffects "notifications") { leFade = 200 } ]
         -- To add to fxLayers: a shadow under each hasklets card, for cards
         -- dragged to a place of their own (the ones still in columns share
@@ -136,6 +142,9 @@ myConfig = def
       spawnOnce "command -v orion >/dev/null && exec orion daemon"
       -- desktop widgets (https://github.com/prietus/hasklets), above the wallpaper
       spawnOnce "hasklets"
+      -- the dock: push the pointer against the left edge
+      -- (https://github.com/prietus/docklet; ~/.config/docklet/config.json)
+      spawnOnce "docklet"
       -- Borg backups (https://github.com/prietus/luna; not packaged). The AUR
       -- has an unrelated "luna": start it only if it is the Borg client.
       spawnOnce "l=$(command -v luna) && grep -qa BorgBase \"$l\" && exec luna --background"
@@ -241,6 +250,7 @@ myKeys =
   , ("M-c",         "Clipboard history (fuzzel)",           spawn clipboardMenu)
   , ("M-C-c",       "Clear the clipboard history",          spawn "cliphist wipe && notify-send -a Clipboard 'Clipboard history cleared'")
   , ("M-S-n",       "Night light off / on",                 spawn "pkill -USR1 -x gammastep")
+  , ("M-C-t",       "Accent colour of the desktop (theme)", spawn "theme pick")
   ] ++ concat
     -- screenshots (~/Pictures/Screenshots + clipboard), see ~/.local/bin/shot.
     -- Print Screen through macOS/UTM (Fn+P on a Drop ALT) arrives as F13,

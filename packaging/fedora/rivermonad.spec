@@ -76,6 +76,8 @@ Requires:       shotlet >= 0.1.3
 # Lock screen, idle, Super+Shift+L.
 Requires:       locklet >= 0.2.1
 Requires:       spacelet
+# The dock, at the left edge.
+Requires:       docklet
 # Fedora retired polkit-gnome; mate-polkit is the same GTK agent.
 Requires:       mate-polkit
 Requires:       cliphist
@@ -108,9 +110,9 @@ Recommends:     powerline-fonts
 Recommends:     geoclue2
 # Dark GTK themes set by rivermonad-setup (gsettings).
 Recommends:     glib2
-# `theme <accent>` draws the wallpaper of an accent that has none.
-Recommends:     gcc
-Recommends:     ImageMagick
+# `theme <accent>` draws again a wallpaper that was deleted.
+Suggests:       gcc
+Suggests:       ImageMagick
 # The browser on Super+B.
 Suggests:       firefox
 
@@ -247,6 +249,9 @@ desktop-file-validate %{buildroot}%{_datadir}/wayland-sessions/%{name}.desktop
 * Thu Dec 03 2026 Carlos Prieto Ortiz <prietus@live.com> - 0.7.3-2
 - rivermonad-dotfiles: mate-polkit as the polkit agent (Fedora retired
   polkit-gnome, and the agent was looked for in /usr/lib)
+- rivermonad-dotfiles: the docklet dock, a side panel in the bar (accent
+  colour, lock, log out, reboot, power off) in place of its log out button,
+  the applications grid, glass on river-fx, and a wallpaper for each accent
 
 * Tue Dec 01 2026 Carlos Prieto Ortiz <prietus@live.com> - 0.7.3-1
 - rivermonad-dotfiles: `theme` also sets the accent of shotlet (it needs
