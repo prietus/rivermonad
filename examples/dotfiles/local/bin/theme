@@ -15,6 +15,7 @@
 #   foot            ~/.config/foot/theme.ini, which foot.ini includes: the cursor
 #   fuzzel          ~/.config/fuzzel/theme.ini, which fuzzel.ini includes
 #   mako            ~/.config/mako/theme, which its config includes
+#   rofi            ~/.config/rofi/accent.rasi, if a theme there imports it
 #   wallpaper       ~/.config/theme/wallpapers/<accent>.* -> ~/.config/wallpaper
 #                   (bgmonad follows the link). Put your own pictures there;
 #                   a missing one is drawn by ~/.local/share/theme/mocha-gen.c
@@ -115,6 +116,12 @@ EOF
     say mako "ok"
   fi
 
+  if grep -qs '@import.*accent\.rasi' "$CONFIG"/rofi/*.rasi; then
+    printf '/* Written by `theme`: do not edit. */\n* { accent: #%s; }\nelement-text { highlight: bold #%s; }\n' \
+      "$hex" "$hex" > "$CONFIG/rofi/accent.rasi"
+    say rofi "ok"
+  fi
+
   if [ -f "$CONFIG/hasklets/config.json" ]; then
     if set_json_accent "$CONFIG/hasklets/config.json"; then say hasklets "ok"; else failed+=(hasklets); fi
   fi
@@ -190,7 +197,7 @@ case "${1:-}" in
     echo "choices: ${ACCENTS[*]}"
     ;;
   -h|--help)
-    sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'
     ;;
   pick)
     choice=$(printf '%s\n' "${ACCENTS[@]}" | fuzzel --dmenu --prompt "accent ($(current))  ") || exit 0

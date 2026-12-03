@@ -107,6 +107,7 @@ offers them in fuzzel.
 | rivermonad (border, tabs) and waymobar (workspace, agenda, OSD) | the line `accent = "#cba6f7"` of `rivermonad.hs` and `waymobar.hs` is rewritten; both are recompiled and restarted |
 | hasklets, locklet, shotlet | `"accent"` in their `config.json` (hasklets reloads at once, locklet at the next lock, shotlet the next time it opens); needs versions that know the key |
 | foot (cursor), fuzzel, mako | `foot/theme.ini`, `fuzzel/theme.ini` and `mako/theme`, included by their configurations |
+| rofi, if you use it | `~/.config/rofi/accent.rasi` (it sets `accent`), when a theme of yours there has `@import "accent.rasi"` |
 | GTK applications and icons | `mochawaita apply <accent>`, if [Mochawaita](https://aur.archlinux.org/packages/mochawaita-gtk-theme-git) is installed |
 | wallpaper | `~/.config/wallpaper` is pointed at `~/.config/theme/wallpapers/<accent>.*` |
 
