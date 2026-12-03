@@ -8,7 +8,7 @@
 
 Name:           %{pkg_name}
 Version:        0.7.3
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        Xmonad-style tiling window manager for the river Wayland compositor
 
 License:        BSD-3-Clause
@@ -76,7 +76,8 @@ Requires:       shotlet >= 0.1.3
 # Lock screen, idle, Super+Shift+L.
 Requires:       locklet >= 0.2.1
 Requires:       spacelet
-Requires:       polkit-gnome
+# Fedora retired polkit-gnome; mate-polkit is the same GTK agent.
+Requires:       mate-polkit
 Requires:       cliphist
 Requires:       gammastep
 Requires:       geoclue2
@@ -172,6 +173,10 @@ This package provides the Haskell %{name} profiling library.
 # geoclue's demo agent is in libexec on Fedora.
 sed -i 's|/usr/lib/geoclue-2.0/demos/agent|%{_libexecdir}/geoclue-2.0/demos/agent|' \
   examples/dotfiles/config/rivermonad/rivermonad.hs
+# The polkit agent: mate-polkit, also in libexec.
+sed -i -e 's|/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1|%{_libexecdir}/polkit-mate-authentication-agent-1|' \
+  -e 's|polkit-gnome-authentication-agent-1|polkit-mate-authentication-agent-1|' \
+  examples/dotfiles/config/rivermonad/rivermonad.hs
 
 
 %build
@@ -239,6 +244,10 @@ desktop-file-validate %{buildroot}%{_datadir}/wayland-sessions/%{name}.desktop
 
 
 %changelog
+* Thu Dec 03 2026 Carlos Prieto Ortiz <prietus@live.com> - 0.7.3-2
+- rivermonad-dotfiles: mate-polkit as the polkit agent (Fedora retired
+  polkit-gnome, and the agent was looked for in /usr/lib)
+
 * Tue Dec 01 2026 Carlos Prieto Ortiz <prietus@live.com> - 0.7.3-1
 - rivermonad-dotfiles: `theme` also sets the accent of shotlet (it needs
   shotlet 0.1.3), and no longer suggests sudo for the folder icons when
