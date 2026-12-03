@@ -62,6 +62,11 @@ log() { printf '\n==> %s\n' "$*"; }
 log "Build tools"
 sudo dnf install -y rpm-build rpmdevtools dnf-plugins-core git
 
+# --head: the packages get a release above the one of the spec (2 becomes
+# 2.<date>git), or dnf would say the release is already installed and
+# leave the old files there.
+stamp=$(date +%Y%m%d%H%M)
+
 built=$(mktemp)
 trap 'rm -f "$built"' EXIT
 
@@ -106,7 +111,12 @@ for entry in $specs; do
   fi
 
   log "$name: rpmbuild"
-  rpmbuild -bb "$spec" 2>&1 | tee "$built.log" | grep -E '^(Wrote|error)' || true
+  if [ "$head" = yes ] && [ "$name" = "$repo" ]; then
+    set -- --define "dist .${stamp}git$(rpm --eval '%{?dist}')"
+  else
+    set --
+  fi
+  rpmbuild -bb "$@" "$spec" 2>&1 | tee "$built.log" | grep -E '^(Wrote|error)' || true
   # tee hides rpmbuild's exit status: a failed build writes no RPMs.
   if ! grep -q '^Wrote:' "$built.log"; then
     tail -30 "$built.log" >&2
@@ -149,11 +159,33 @@ else
   sudo dnf install -y $rpms
 fi
 
+# dnf leaves a package alone when a newer one is installed (a --head build
+# from before, say): what was built now is what has to be there.
+older=
+for rpm in $rpms; do
+  rpm -q --quiet "$(rpm -qp --qf '%{NAME}-%{VERSION}-%{RELEASE}.%{ARCH}' "$rpm")" || older="$older $rpm"
+done
+if [ -n "$older" ]; then
+  log "Replace newer builds"
+  # shellcheck disable=SC2086
+  sudo dnf downgrade -y $older
+fi
+
+log "Installed"
+rpm -q river-fx 2>/dev/null || rpm -q river || true
+rpm -q rivermonad rivermonad-dotfiles
+echo "river -version: $(river -version 2>&1)"
+if [ "$fx" = yes ] && ! rpm -q --quiet river-fx; then
+  echo "$(basename "$0"): river-fx was built but is not installed (see dnf's messages above)" >&2
+  exit 1
+fi
+
 log "Done"
 cat <<'EOF'
 Now, as your user:
 
   rivermonad-setup                          # copies the dotfiles to ~/.config
+  rivermonad-setup --force                  # if you ran it before: replaces yours (keeps .bak)
 
 Then log out and choose "river + rivermonad" on the login screen. The dock
 is at the left edge, the panel to log out and power off at the right one,
