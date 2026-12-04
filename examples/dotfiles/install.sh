@@ -98,6 +98,10 @@ copy() {   # copy SRC DEST
   mkdir -p "$(dirname "$2")"
   [ -e "$2" ] && cp -p "$2" "$2.bak"
   cp -p "$1" "$2"
+  # New now, not when the package was built: rivermonad, waymobar and
+  # bgmonad compile a configuration again only if it is newer than the
+  # one they compiled last.
+  touch "$2"
   echo "installed $2"
   case "$2" in */waymobar/waymobar.hs) glass "$2" ;; esac
 }
