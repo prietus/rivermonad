@@ -21,10 +21,14 @@ command -v kanshi >/dev/null && kanshi &
 
 # Keep the window manager running: if rivermonad crashes, start it again
 # (windows survive, river keeps them). Stop when it exits cleanly or when
-# river itself is gone.
+# river itself is gone: the shell river ran this from is then an orphan,
+# with another parent. (The socket is not enough: when river crashes its
+# file stays, and the next session gets the same name.)
+river=$(ps -o ppid= -p "$PPID" 2>/dev/null)
 while :; do
   rivermonad && break
   [ -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" ] || break
+  [ "$(ps -o ppid= -p "$PPID" 2>/dev/null)" = "$river" ] || break
   echo "rivermonad crashed, restarting it" >&2
   sleep 1
 done

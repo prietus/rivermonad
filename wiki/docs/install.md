@@ -95,8 +95,9 @@ rivermonad-setup                               # as your user, like on Arch
 ```
 
 Ubuntu has no river package, so the script builds river as well (or, with
-`--river-fx`, [river-fx](https://github.com/prietus/river-fx) and the
-SceneFX library it needs), with the zig compiler of ziglang.org. The
+`--river-fx`, [river-fx](https://github.com/prietus/river-fx) with the
+SceneFX library and a wlroots of its own), with the zig compiler of
+ziglang.org. The
 packages are left in `~/debbuild/debs`; `apt remove` takes any of them
 away. See [packaging/README.md](https://github.com/prietus/rivermonad/blob/main/packaging/README.md#ubuntu).
 

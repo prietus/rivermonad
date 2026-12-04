@@ -7,10 +7,10 @@
 #
 # Ubuntu has no river: it is built too (river 0.5.2), or with --river-fx
 # river-fx in its place (river drawn with SceneFX: rounded corners,
-# translucency, blur, shadows), with the SceneFX library it needs. Run the
-# script again with or without the option to change your mind (and set
-# pillAlpha in ~/.config/waymobar/waymobar.hs: glass only looks right on
-# river-fx).
+# translucency, blur, shadows), with the SceneFX library and a wlroots of
+# its own (see below). Run the script again with or without the option to
+# change your mind (and set pillAlpha in ~/.config/waymobar/waymobar.hs:
+# glass only looks right on river-fx).
 #
 # SRCDIR holds the checkouts (default: the directory this rivermonad
 # checkout is in); a repository that is not there is cloned from GitHub.
@@ -46,6 +46,7 @@ maintainer='Carlos Prieto Ortiz <prietus@live.com>'
 # What is not in a repository of prietus.
 river_ver=0.5.2
 scenefx_ver=0.5
+wlroots_ver=0.20.2
 zig_ver=0.17.1    # river needs it; Ubuntu 26.10 has 0.16
 symbols_commit=10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7
 symbols_date=20261023
@@ -69,7 +70,8 @@ sudo apt-get install -y --no-install-recommends \
   wayland-protocols scdoc python3
 if [ "$fx" = yes ]; then
   sudo apt-get install -y --no-install-recommends \
-    meson ninja-build libdrm-dev libegl-dev libgles-dev libgbm-dev liblcms2-dev glslang-tools
+    meson ninja-build libdrm-dev libegl-dev libgles-dev libgbm-dev liblcms2-dev glslang-tools \
+    hwdata xwayland patchelf
 fi
 
 mkdir -p "$debs"
@@ -257,35 +259,56 @@ mkdeb fonts-material-symbols-rounded "0~${symbols_date}-1" all \
   "Material Symbols Rounded, Google's variable icon font" "Section: fonts"
 
 if [ "$fx" = yes ]; then
-  log "scenefx $scenefx_ver"
-  src="$top/scenefx/src"; pkg="$top/scenefx/pkg"
-  rm -rf "$top/scenefx"; mkdir -p "$src" "$pkg"
-  curl -fsSL "https://github.com/wlrfx/scenefx/archive/refs/tags/$scenefx_ver.tar.gz" | tar -xz -C "$src" --strip-components=1
-  (
-    cd "$src"
-    meson setup build --prefix=/usr --libdir="lib/$(dpkg-architecture -qDEB_HOST_MULTIARCH)" \
-      --buildtype=release -Dexamples=false >/dev/null
-    ninja -C build
-    DESTDIR="$pkg" ninja -C build install >/dev/null
-  )
-  install -Dm644 "$src/LICENSE" "$pkg/usr/share/doc/scenefx/copyright"
-  printf '#!/bin/sh\nset -e\nldconfig\n' | install -Dm755 /dev/stdin "$pkg/DEBIAN/postinst"
-  printf '#!/bin/sh\nset -e\nldconfig\n' | install -Dm755 /dev/stdin "$pkg/DEBIAN/postrm"
-  mkdeb scenefx "$scenefx_ver-1" "$arch" \
-    "Replacement for the scene API of wlroots with effects (library and headers)" \
-    "Section: libs" "Depends: $(shlibs "$pkg"/usr/lib/*/libscenefx*.so)"
-  # river-fx is built against it
-  sudo apt-get install -y "${built[-1]}"
+  # SceneFX takes the place of the scene functions of wlroots: the program
+  # is linked with both, and those of SceneFX come first. But wlroots calls
+  # some of them itself (for a layer surface, a subsurface...), and Ubuntu
+  # links its libraries with -Bsymbolic-functions, so its wlroots goes on
+  # calling its own: the two get mixed and river-fx crashes at the first
+  # blur. So river-fx comes with a wlroots and a SceneFX of its own, in
+  # /usr/lib/river-fx, which nothing else uses.
+  fxlib=/usr/lib/river-fx
+  unpack river-fx river-fx
+  fxsrc="$src"
+  deps="$top/river-fx/deps"; mkdir -p "$deps/pc"
+  export PKG_CONFIG_PATH="$deps/pc"
+  # private_lib NAME URL [meson option]...: build it into $pkg$fxlib, and
+  # leave a .pc that points there for what is built against it next.
+  private_lib() {
+    local name=$1 url=$2; shift 2
+    log "river-fx: $name"
+    mkdir -p "$deps/$name"
+    curl -fsSL "$url" | tar -xz -C "$deps/$name" --strip-components=1
+    (
+      cd "$deps/$name"
+      LDFLAGS="-Wl,-rpath,$fxlib/lib" meson setup build --prefix="$fxlib" --libdir=lib \
+        --buildtype=release -Dexamples=false "$@" >/dev/null
+      ninja -C build
+      DESTDIR="$pkg" ninja -C build install >/dev/null
+    )
+    local pc
+    for pc in "$pkg$fxlib"/lib/pkgconfig/*.pc; do
+      sed "s|^prefix=.*|prefix=$pkg$fxlib|" "$pc" > "$deps/pc/$(basename "$pc")"
+    done
+  }
+  private_lib wlroots "https://gitlab.freedesktop.org/wlroots/wlroots/-/archive/$wlroots_ver/wlroots-$wlroots_ver.tar.gz" \
+    -Dxwayland=enabled -Dbackends=drm,libinput,x11 -Drenderers=gles2,vulkan
+  private_lib scenefx "https://github.com/wlrfx/scenefx/archive/refs/tags/$scenefx_ver.tar.gz"
+  [ "$(readelf -rW "$pkg$fxlib"/lib/libwlroots-*.so | grep -c wlr_scene_buffer_create)" -gt 0 ] ||
+    die "river-fx: this wlroots calls its own scene functions, SceneFX cannot replace them"
 
   log "river-fx"
-  unpack river-fx river-fx
   ver=$(version river-fx)
-  river_build "$src" "$ver"
-  # also river-fx-v1.xml, which a window manager is built against
+  river_build "$fxsrc" "$ver"
+  unset PKG_CONFIG_PATH
+  patchelf --set-rpath "$fxlib/lib" "$pkg/usr/bin/river"
+  # only the libraries: nothing else is built against them
+  rm -rf "$pkg$fxlib"/include "$pkg$fxlib"/lib/pkgconfig "$pkg$fxlib"/share
+  install -Dm644 "$deps/wlroots/LICENSE" "$pkg/usr/share/doc/river-fx/copyright.wlroots"
+  install -Dm644 "$deps/scenefx/LICENSE" "$pkg/usr/share/doc/river-fx/copyright.scenefx"
   mkdeb river-fx "$(debver "$ver")" "$arch" \
     "The river Wayland compositor drawn with SceneFX" \
-    "Depends: $(shlibs "$pkg/usr/bin/river")" "Recommends: xwayland" \
-    "Provides: river (= $river_ver)" "Conflicts: river" "Replaces: river"
+    "Depends: $(LD_LIBRARY_PATH="$pkg$fxlib/lib" shlibs "$pkg/usr/bin/river" "$pkg$fxlib"/lib/*.so)" "Recommends: xwayland" \
+    "Provides: river (= $river_ver)" "Conflicts: river, scenefx" "Replaces: river, scenefx"
 else
   log "river $river_ver"
   src="$top/river/src"; pkg="$top/river/pkg"
@@ -363,11 +386,15 @@ rm "$pkg"/usr/share/rivermonad/dotfiles/config/{rivermonad,waymobar,bgmonad}/bui
 sed -i -e 's|/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1|/usr/lib/policykit-1-gnome/polkit-gnome-authentication-agent-1|' \
   -e 's|/usr/lib/geoclue-2.0/demos/agent|/usr/libexec/geoclue-2.0/demos/agent|' \
   "$pkg/usr/share/rivermonad/dotfiles/config/rivermonad/rivermonad.hs"
+# The terminal's font: Ubuntu Mono, which Ubuntu has, without the Powerline
+# symbols of the one in foot.ini.
+sed -i 's|^font=Ubuntu Mono derivative Powerline:|font=Ubuntu Mono:|' \
+  "$pkg/usr/share/rivermonad/dotfiles/config/foot/foot.ini"
 install -Dm755 "$dotsrc/examples/dotfiles/install.sh" "$pkg/usr/bin/rivermonad-setup"
 install -Dm644 "$dotsrc/examples/dotfiles/README.md" -t "$pkg/usr/share/doc/rivermonad-dotfiles"
 mkdeb rivermonad-dotfiles "$rmver" all "A complete river + rivermonad desktop" \
-  "Depends: rivermonad (= $rmver), waymobar (>= 0.5.0), bgmonad, hasklets (>= 0.1.10.0), shotlet (>= 0.1.3), locklet (>= 0.2.1), spacelet, docklet, policykit-1-gnome, cliphist, gammastep, geoclue-2.0, foot, fuzzel, mako-notifier, kanshi, libnotify-bin, grim, slurp, swappy, wl-clipboard, wf-recorder, wtype, unicode-data, wireplumber, xdg-desktop-portal-wlr, xdg-desktop-portal-gtk, fonts-inter, fonts-noto-color-emoji, fonts-material-symbols-rounded" \
-  "Recommends: libglib2.0-bin, fonts-powerline" "Suggests: firefox, gcc, imagemagick"
+  "Depends: rivermonad (= $rmver), waymobar (>= 0.5.0), bgmonad, hasklets (>= 0.1.10.0), shotlet (>= 0.1.3), locklet (>= 0.2.1), spacelet, docklet, policykit-1-gnome, cliphist, gammastep, geoclue-2.0, foot, fuzzel, mako-notifier, kanshi, libnotify-bin, grim, slurp, swappy, wl-clipboard, wf-recorder, wtype, unicode-data, wireplumber, xdg-desktop-portal-wlr, xdg-desktop-portal-gtk, fonts-inter, fonts-ubuntu, fonts-noto-color-emoji, fonts-material-symbols-rounded" \
+  "Recommends: libglib2.0-bin" "Suggests: firefox, gcc, imagemagick"
 
 # These two need rivermonad only to run.
 python_script spacelet

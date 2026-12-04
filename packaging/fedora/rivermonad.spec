@@ -7,7 +7,7 @@
 %{?haskell_setup}
 
 Name:           %{pkg_name}
-Version:        0.7.4
+Version:        0.7.5
 Release:        1%{?dist}
 Summary:        Xmonad-style tiling window manager for the river Wayland compositor
 
@@ -246,6 +246,11 @@ desktop-file-validate %{buildroot}%{_datadir}/wayland-sessions/%{name}.desktop
 
 
 %changelog
+* Fri Dec 04 2026 Carlos Prieto Ortiz <prietus@live.com> - 0.7.5-1
+- The session stops restarting rivermonad when river is gone: after a
+  crash of river the loop went on, against the next session
+- Ubuntu: packaging/ubuntu/build-desktop.sh builds and installs the desktop
+
 * Fri Dec 04 2026 Carlos Prieto Ortiz <prietus@live.com> - 0.7.4-1
 - rivermonad-dotfiles: the docklet dock, a side panel in the bar (accent
   colour, rebuild, lock, log out, reboot, power off) in place of its log

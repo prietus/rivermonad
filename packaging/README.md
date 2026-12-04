@@ -102,7 +102,7 @@ sudo dnf install rpm-build rpmdevtools dnf-plugins-core
 sudo dnf builddep packaging/fedora/rivermonad.spec
 spectool -g -R packaging/fedora/rivermonad.spec
 rpmbuild -bb packaging/fedora/rivermonad.spec
-sudo dnf install ~/rpmbuild/RPMS/*/{,ghc-}rivermonad{,-devel}-0.7.4-*.rpm
+sudo dnf install ~/rpmbuild/RPMS/*/{,ghc-}rivermonad{,-devel}-0.7.5-*.rpm
 ```
 
 The specs build in [COPR](https://copr.fedorainfracloud.org/) too (luna's
@@ -120,7 +120,7 @@ rivermonad-setup                              # as your user: copies the dotfile
 
 | Option | |
 |---|---|
-| `--river-fx` | build [river-fx](https://github.com/prietus/river-fx) and the SceneFX library it needs, in place of river |
+| `--river-fx` | build [river-fx](https://github.com/prietus/river-fx) in place of river, with the SceneFX library and a wlroots of its own |
 | `--head` | build the last commit of each checkout instead of its release |
 | `--no-install` | only build |
 
@@ -129,13 +129,20 @@ river-fx), with the zig compiler of ziglang.org: river needs zig 0.17 and
 Ubuntu 26.10 has 0.16. Everything is built in `~/debbuild`, and the
 packages are left in `~/debbuild/debs`:
 
-* `river` or `river-fx` (and `scenefx`), `fonts-material-symbols-rounded`;
+* `river` or `river-fx`, `fonts-material-symbols-rounded`;
 * `rivermonad`, `waymobar` and `bgmonad`, each with its Haskell library,
   registered in GHC's package database like Debian's `libghc-*-dev`
   packages, so plain ghc compiles your configuration;
 * `hasklets` (the GTK 4 bindings Ubuntu lacks come from Hackage),
   `shotlet`, `locklet`, `spacelet`, `docklet`;
 * `rivermonad-dotfiles`, which depends on all of them.
+
+river-fx does not use Ubuntu's wlroots. SceneFX takes the place of the
+scene functions of wlroots, also where wlroots calls them itself, and
+Ubuntu links its libraries with `-Bsymbolic-functions`, which makes its
+wlroots call its own: the two get mixed and river-fx crashes at the first
+blur. So the package has a wlroots and a SceneFX of its own in
+`/usr/lib/river-fx`, which nothing else uses.
 
 There is no Debian source package: the versions are those of the
 PKGBUILDs, and `apt remove` takes any of them away.
@@ -144,6 +151,6 @@ PKGBUILDs, and `apt remove` takes any of them away.
 
 1. Bump `version:` in `rivermonad.cabal`, `pkgver` in the PKGBUILD and
    `Version:` in the spec (plus a `%changelog` entry).
-2. Tag it: `git tag -a v0.7.4 -m "rivermonad 0.7.4" && git push --tags`.
+2. Tag it: `git tag -a v0.7.5 -m "rivermonad 0.7.5" && git push --tags`.
 3. Update `sha256sums` in the PKGBUILD with `updpkgsums` (it is `SKIP`
    until the tag exists).
