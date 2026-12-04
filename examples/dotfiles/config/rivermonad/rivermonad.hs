@@ -124,8 +124,8 @@ myConfig = def
   , startupHook        = do
       spawnOnce "waymobar"
       -- notifications and the notification centre
-      -- (~/.config/rivernify/config.json): a click on the clock or on the
-      -- bell opens the centre. mako is configured too (~/.config/mako):
+      -- (~/.config/rivernify/config.json): a click on the clock of the
+      -- bar opens the centre. mako is configured too (~/.config/mako):
       -- start it here in place of rivernify, and see myNotifications in
       -- waymobar.hs
       spawnOnce "rivernify"

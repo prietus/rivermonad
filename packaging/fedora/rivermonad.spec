@@ -7,7 +7,7 @@
 %{?haskell_setup}
 
 Name:           %{pkg_name}
-Version:        0.7.6
+Version:        0.7.7
 Release:        1%{?dist}
 Summary:        Xmonad-style tiling window manager for the river Wayland compositor
 
@@ -69,7 +69,7 @@ managers.
 Summary:        A complete river + rivermonad desktop
 BuildArch:      noarch
 Requires:       %{name} = %{version}-%{release}
-Requires:       waymobar >= 0.5.0
+Requires:       waymobar >= 0.6.0
 Requires:       bgmonad
 Requires:       hasklets >= 0.1.10.0
 Requires:       shotlet >= 0.1.3
@@ -248,6 +248,12 @@ desktop-file-validate %{buildroot}%{_datadir}/wayland-sessions/%{name}.desktop
 
 
 %changelog
+* Sat Dec 05 2026 Carlos Prieto Ortiz <prietus@live.com> - 0.7.7-1
+- rivermonad-dotfiles: waymobar 0.6.0's compact widgets (a click shows the
+  figure), a drawer for CPU, memory and battery, the phase of the moon on
+  clear nights and the side panel as a tab; the clock opens the
+  notification centre and the bell leaves the bar
+
 * Fri Dec 04 2026 Carlos Prieto Ortiz <prietus@live.com> - 0.7.6-1
 - rivermonad-dotfiles: rivernify for the notifications and their centre (a
   click on the clock or the bell of the bar, the top-right hot corner; a

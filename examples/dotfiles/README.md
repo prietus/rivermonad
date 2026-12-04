@@ -25,7 +25,7 @@ command (`theme blue`). The layout mirrors the home directory: `config/` is
 | `config/theme/wallpapers/` | a wallpaper for each accent colour (`theme` links `~/.config/wallpaper` to the one of the accent) |
 | `config/river/init` | session start: environment, portals, kanshi, rivermonad |
 | `config/kanshi/config` | monitor resolution, scale and VRR |
-| `config/rivernify/config.json` | notifications and the notification centre ([rivernify](https://github.com/prietus/rivernify)): a click on the clock or the bell opens it |
+| `config/rivernify/config.json` | notifications and the notification centre ([rivernify](https://github.com/prietus/rivernify)): a click on the clock opens it |
 | `config/mako/config` | mako, for notifications without rivernify: start it in `rivermonad.hs` in place of rivernify |
 | `config/fuzzel/fuzzel.ini` | Spotlight-style launcher (also used by the emoji picker) |
 | `config/foot/foot.ini` | terminal: font, zoom keys, Catppuccin Mocha colours (Nord ones commented out) |

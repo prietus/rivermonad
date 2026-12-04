@@ -82,6 +82,8 @@ main = waymobar def
       , (BottomRightCorner, spawn "locklet")   -- lock the screen (locklet)
       , (TopRightCorner, spawn "rivernify open")  -- the notification centre
       ]
+    -- in a virtual machine the pointer does not stop at the very corner
+  , hotCornerSize = 8
     -- push the pointer against the right edge of the screen
   , sidePanel = Just mySidePanel
   , left =
@@ -98,12 +100,17 @@ main = waymobar def
       , inClickablePill myNetwork
       , inClickablePill myWeather
       , inClickablePill myVolume
-      , inClickablePill myNotifications
-      , inPill (cpu (\p -> sym "memory" ++ warn 80 p (num (show p ++ "%"))))
-      , inPill (memory (\p -> sym "memory_alt" ++ warn 85 p (num (show p ++ "%"))))
-      , inPill (battery (\p st -> sym (batteryIcon p st)
-                                    ++ warn' (p <= 15 && st /= "Charging") (num (show p ++ "%"))))
-      , inClickablePill screenshot
+      ]
+      -- a drawer: the arrow folds these away, and brings them back
+      ++ drawer statsDrawer
+        -- compact: only the icon; a click shows the figure, another hides it
+      [ inPill (expandOnClick (cpu (\p -> sym1 "memory" ++ more ("  " ++ warn 80 p (num (show p ++ "%"))))))
+      , inPill (expandOnClick (memory (\p -> sym1 "memory_alt" ++ more ("  " ++ warn 85 p (num (show p ++ "%"))))))
+      , inPill (expandOnClick (battery (\p st -> sym1 (batteryIcon p st)
+                                    ++ more ("  " ++ warn' (p <= 15 && st /= "Charging") (num (show p ++ "%"))))))
+      ]
+      ++
+      [ inClickablePill screenshot
       -- one pill around all the tray icons
       , groupStyle pill { stylePadding = Just 8 } (tray defaultTray { traySymbolicColor = white })
         -- the date is also the calendar: the agenda opens with the pointer on it;
@@ -119,6 +126,7 @@ main = waymobar def
 mySidePanel :: SidePanel
 mySidePanel = defaultSidePanel
   { panelRowHeight = 42   -- square buttons
+  , panelAttached = True  -- a tab that grows out of the edge
   , panelWidgets =
       [ button "palette" "Accent colour" $ spawnOnClick "theme pick" . text
       , button "toolbar" "Rebuild waymobar" $
@@ -278,36 +286,39 @@ layoutLabel l = sym glyph ++ "<span foreground='" ++ subtext ++ "'>" ++ escape n
 -- Volume of the default output, live through pipewire-pulse: click mutes,
 -- the wheel changes it (up to 100%).
 myVolume :: Widget
-myVolume = volume $ \case
+-- a click shows the figure; the right button mutes
+myVolume = expandOnClick $ remapButton RightButton LeftButton $ volume $ \case
   Nothing -> ""
   Just v
-    | volMuted v -> sym "volume_off" ++ "<span foreground='" ++ overlay0 ++ "'>muted</span>"
-    | otherwise  -> sym (if volPercent v < 50 then "volume_down" else "volume_up") ++ num (show (volPercent v) ++ "%")
+    | volMuted v -> sym1 "volume_off" ++ more ("  <span foreground='" ++ overlay0 ++ "'>muted</span>")
+    | otherwise  -> sym1 (if volPercent v < 50 then "volume_down" else "volume_up") ++ more ("  " ++ num (show (volPercent v) ++ "%"))
 
 -- The connection: the Wi-Fi network (or the wired interface). With the
 -- pointer on it, a panel shows the details (band, addresses, router, link
--- speed, traffic); a click opens the Wi-Fi menu (networks in range, radio
--- on/off), like the one of macOS.
+-- speed, traffic); the right button opens the Wi-Fi menu (networks in range,
+-- radio on/off), like the one of macOS.
 myNetwork :: Widget
-myNetwork = wifiMenu $ networkHover 3 label (maybe "" networkDetails)
+-- a click shows its name; the right button opens the Wi-Fi menu
+myNetwork = expandOnClick $ remapButton RightButton LeftButton $ wifiMenu $ networkHover 3 label (maybe "" networkDetails)
   where
-    label Nothing = sym "wifi_off" ++ "<span foreground='" ++ overlay0 ++ "'>offline</span>"
+    label Nothing = sym1 "wifi_off" ++ more ("  <span foreground='" ++ overlay0 ++ "'>offline</span>")
     label (Just n)
-      | netKind n == Wifi = sym "wifi" ++ escape (fromMaybe "Wi-Fi" (netName n))
-      | otherwise         = sym "lan" ++ escape (netInterface n)
+      | netKind n == Wifi = sym1 "wifi" ++ more ("  " ++ escape (fromMaybe "Wi-Fi" (netName n)))
+      | otherwise         = sym1 "settings_ethernet" ++ more ("  " ++ escape (netInterface n))
 
 -- The weather (Open-Meteo), located from the public IP address; pin it with
--- `weatherLocation = City "Madrid"` or `Coords 40.42 (-3.70)`. Click
--- refreshes; with the pointer on it, a panel shows the details.
+-- `weatherLocation = City "Madrid"` or `Coords 40.42 (-3.70)`. The right
+-- button refreshes; with the pointer on it, a panel shows the details.
 myWeather :: Widget
-myWeather = weather defaultWeather { weatherHover = details } $ \case
+-- a click shows the temperature; the right button refreshes
+myWeather = expandOnClick $ remapButton RightButton LeftButton $ weather defaultWeather { weatherHover = details } $ \case
   Nothing -> ""
-  Just w -> sym (weatherSymbol w) ++ num (show (weatherTemp w) ++ "°")
+  Just w -> weatherGlyph 14 w ++ more ("  " ++ num (show (weatherTemp w) ++ "°"))
   where
     -- The panel: the temperature in big, the place and the sky, and a
     -- small grid with today's extremes, the humidity and the wind.
     details w = "<span line_height='1.3'>"
-      ++ iconAt 26 white (weatherSymbol w) ++ "<span size='220%'> <b>" ++ num (show (weatherTemp w) ++ "°") ++ "</b></span>\n"
+      ++ weatherGlyph 26 w ++ "<span size='220%'> <b>" ++ num (show (weatherTemp w) ++ "°") ++ "</b></span>\n"
       ++ (if null (weatherPlace w) then "" else "<b>" ++ escape (weatherPlace w) ++ "</b>\n")
       ++ dim (escape (weatherDescription w) ++ " · feels like " ++ show (weatherFeelsLike w) ++ "°") ++ "\n"
       ++ "<span size='40%'> </span>\n"
@@ -381,6 +392,26 @@ hiddenWindows = Widget $ \env -> pure $ \_ -> do
   let n = sum [ wsWindows w | Just st <- [mst], w <- rsWorkspaces st, wsName w == "hidden" ]
   pure [ block (sym "visibility_off" ++ num (show n)) | n > 0 ]
 
+-- | The icon of the weather at a size in points: on a clear night the moon
+-- in its phase of today (an emoji; 'moonIcon' has the 28 phases of the
+-- Symbols Nerd Font, if you have it), otherwise the icon of the sky.
+weatherGlyph :: Int -> Weather -> String
+weatherGlyph size w
+  | not (weatherIsDay w) && weatherCode w `elem` [0, 1] =
+      "<span font_desc='Noto Color Emoji " ++ show (size * 3 `div` 4) ++ "'>" ++ moonEmoji (weatherMoon w) ++ "</span>"
+  | otherwise = iconAt size white (weatherSymbol w)
+
+-- | The drawer of CPU, memory and battery: an arrow in a small pill.
+statsDrawer :: Drawer
+statsDrawer = defaultDrawer
+  { drawerName = "stats"
+  , drawerHandle = \open -> baseStyle clickablePill { stylePadding = Just 7 }
+      (text (sym1 (if open then "chevron_right" else "chevron_left")))
+  }
+
+-- Not in the bar: the clock opens the centre. For a bell too, put
+-- `inClickablePill myNotifications` in the list of widgets.
+--
 -- Notifications from rivernify: a bell (crossed out in "do not
 -- disturb") and how many arrived since you last opened the centre. A click
 -- opens the centre, like a click on the clock; the right button switches

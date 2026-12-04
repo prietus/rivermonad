@@ -107,10 +107,9 @@ window.
       , fxLayers = [ ..., (layerEffects "rivernify") { leBlur = 1 } ]   -- river-fx
 ```
 
-In the dotfiles a click on the clock or on the bell of the bar opens the
-centre (`rivernify toggle`), and so does the top-right hot corner; the right
-button on the bell switches "do not disturb", and a dot marks the workspaces
-where an application has notifications waiting. mako is configured too
+In the dotfiles a click on the clock of the bar opens the centre
+(`rivernify toggle`), and so does the top-right hot corner; a dot marks the
+workspaces where an application has notifications waiting. mako is configured too
 (`~/.config/mako`), for those who prefer it: start it in place of rivernify.
 
 ## Log out, reboot, power off
