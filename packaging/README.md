@@ -4,6 +4,7 @@
 |---|---|---|
 | Arch Linux | [`arch/PKGBUILD`](arch/PKGBUILD) | river ≥ 0.4 (`extra/river` is 0.5) |
 | Fedora ≥ 44 | [`fedora/rivermonad.spec`](fedora/rivermonad.spec) | river ≥ 0.4 (Fedora 43 still has 0.3) |
+| Ubuntu ≥ 26.10 | [`ubuntu/build-desktop.sh`](ubuntu/build-desktop.sh) | builds river too: Ubuntu has none |
 
 Like xmonad, rivermonad compiles `~/.config/rivermonad/rivermonad.hs` with
 ghc at run time, so the packages install the Haskell library too and
@@ -106,6 +107,38 @@ sudo dnf install ~/rpmbuild/RPMS/*/{,ghc-}rivermonad{,-devel}-0.7.4-*.rpm
 
 The specs build in [COPR](https://copr.fedorainfracloud.org/) too (luna's
 needs its vendored crates uploaded as a source).
+
+## Ubuntu
+
+The whole desktop, as on Fedora: one script builds a `.deb` of every
+repository and installs them with apt.
+
+```sh
+packaging/ubuntu/build-desktop.sh             # see the options below
+rivermonad-setup                              # as your user: copies the dotfiles to ~/.config
+```
+
+| Option | |
+|---|---|
+| `--river-fx` | build [river-fx](https://github.com/prietus/river-fx) and the SceneFX library it needs, in place of river |
+| `--head` | build the last commit of each checkout instead of its release |
+| `--no-install` | only build |
+
+Ubuntu has no river package, so the script builds it (river 0.5.2, or
+river-fx), with the zig compiler of ziglang.org: river needs zig 0.17 and
+Ubuntu 26.10 has 0.16. Everything is built in `~/debbuild`, and the
+packages are left in `~/debbuild/debs`:
+
+* `river` or `river-fx` (and `scenefx`), `fonts-material-symbols-rounded`;
+* `rivermonad`, `waymobar` and `bgmonad`, each with its Haskell library,
+  registered in GHC's package database like Debian's `libghc-*-dev`
+  packages, so plain ghc compiles your configuration;
+* `hasklets` (the GTK 4 bindings Ubuntu lacks come from Hackage),
+  `shotlet`, `locklet`, `spacelet`, `docklet`;
+* `rivermonad-dotfiles`, which depends on all of them.
+
+There is no Debian source package: the versions are those of the
+PKGBUILDs, and `apt remove` takes any of them away.
 
 ## A new release
 

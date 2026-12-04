@@ -233,9 +233,11 @@ alone lists the fourteen accents and `theme pick` offers them in fuzzel.
 
 ## Installation
 
-Arch Linux and Fedora (≥ 44): build the package from
+Arch Linux, Fedora (≥ 44) and Ubuntu (≥ 26.10): build the package from
 [packaging/](packaging/README.md); it installs rivermonad, the library your
-configuration is compiled against and the login-screen session.
+configuration is compiled against and the login-screen session. On Fedora
+and Ubuntu one script builds and installs the whole desktop
+(`packaging/fedora/build-desktop.sh`, `packaging/ubuntu/build-desktop.sh`).
 
 ```sh
 cd packaging/arch && makepkg -si                 # Arch

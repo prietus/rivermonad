@@ -82,6 +82,24 @@ does not have. Like other Haskell packages, rivermonad is split in two:
 `rivermonad` (the binary and the session) requires `ghc-rivermonad-devel`
 (the library). See [packaging/README.md](https://github.com/prietus/rivermonad/blob/main/packaging/README.md).
 
+## Ubuntu ≥ 26.10
+
+The same for Ubuntu: one script builds a `.deb` of every program and
+installs them with apt, cloning the repositories that are not next to the
+rivermonad checkout:
+
+```sh
+git clone https://github.com/prietus/rivermonad
+rivermonad/packaging/ubuntu/build-desktop.sh   # --river-fx: river-fx instead of river
+rivermonad-setup                               # as your user, like on Arch
+```
+
+Ubuntu has no river package, so the script builds river as well (or, with
+`--river-fx`, [river-fx](https://github.com/prietus/river-fx) and the
+SceneFX library it needs), with the zig compiler of ziglang.org. The
+packages are left in `~/debbuild/debs`; `apt remove` takes any of them
+away. See [packaging/README.md](https://github.com/prietus/rivermonad/blob/main/packaging/README.md#ubuntu).
+
 ## From source
 
 ```sh
