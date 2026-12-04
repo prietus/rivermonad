@@ -25,7 +25,8 @@ command (`theme blue`). The layout mirrors the home directory: `config/` is
 | `config/theme/wallpapers/` | a wallpaper for each accent colour (`theme` links `~/.config/wallpaper` to the one of the accent) |
 | `config/river/init` | session start: environment, portals, kanshi, rivermonad |
 | `config/kanshi/config` | monitor resolution, scale and VRR |
-| `config/mako/config` | notifications |
+| `config/rivernify/config.json` | notifications and the notification centre ([rivernify](https://github.com/prietus/rivernify)): a click on the clock or the bell opens it |
+| `config/mako/config` | mako, for notifications without rivernify: start it in `rivermonad.hs` in place of rivernify |
 | `config/fuzzel/fuzzel.ini` | Spotlight-style launcher (also used by the emoji picker) |
 | `config/foot/foot.ini` | terminal: font, zoom keys, Catppuccin Mocha colours (Nord ones commented out) |
 | `config/gammastep/config.ini` | night light: warmer colours after sunset, located by GeoClue |
@@ -46,17 +47,18 @@ On Arch Linux there is a package (see [packaging](../../packaging/README.md)):
 copies these files into your home. By hand, from a checkout:
 
 ```sh
-sudo pacman -S foot fuzzel mako kanshi grim slurp swappy wl-clipboard \
+sudo pacman -S foot fuzzel kanshi grim slurp swappy wl-clipboard \
   wf-recorder wtype unicode-emoji libnotify gdk-pixbuf2 \
   inter-font noto-fonts-emoji xdg-desktop-portal-wlr xdg-desktop-portal-gtk \
-  gtk4 gtk4-layer-shell gobject-introspection curl python-gobject
+  gtk4 gtk4-layer-shell gobject-introspection curl python-gobject python-cairo
 examples/dotfiles/install.sh          # never overwrites (use --force to replace, keeps .bak)
 contrib/session/install.sh --system   # river-session + login screen entry
 ```
 
-(The package names are Arch's; on Debian/Ubuntu they are `mako-notifier`,
+(The package names are Arch's; on Debian/Ubuntu they are
 `unicode-data`, `libnotify-bin`, `libgdk-pixbuf-2.0-dev`, `fonts-inter` and
-`fonts-noto-color-emoji`; the last line is what hasklets and shotlet need.)
+`fonts-noto-color-emoji`; the last line is what hasklets, shotlet, docklet
+and rivernify need.)
 
 Build rivermonad, [waymobar](https://github.com/prietus/waymobar) and
 [bgmonad](https://github.com/prietus/bgmonad) (their READMEs), then point the
@@ -126,7 +128,7 @@ panel.
 | What | How it follows |
 |---|---|
 | rivermonad (border, tabs) and waymobar (workspace, agenda, OSD) | the line `accent = "#cba6f7"` of `rivermonad.hs` and `waymobar.hs` is rewritten; both are recompiled and restarted |
-| hasklets, locklet, shotlet | `"accent"` in their `config.json` (hasklets reloads at once, locklet at the next lock, shotlet the next time it opens); needs versions that know the key |
+| hasklets, rivernify, locklet, shotlet | `"accent"` in their `config.json` (hasklets and rivernify reload at once, locklet at the next lock, shotlet the next time it opens); needs versions that know the key |
 | foot (cursor), fuzzel, mako | `foot/theme.ini`, `fuzzel/theme.ini` and `mako/theme`, included by their configurations |
 | rofi, if you use it | `~/.config/rofi/accent.rasi` (it sets `accent`), when a theme of yours there has `@import "accent.rasi"` |
 | GTK applications and icons | `mochawaita apply <accent>`, if [Mochawaita](https://aur.archlinux.org/packages/mochawaita-gtk-theme-git) is installed |

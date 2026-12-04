@@ -14,6 +14,7 @@
 #   shotlet         "accent" in its config.json (read the next time it opens)
 #   foot            ~/.config/foot/theme.ini, which foot.ini includes: the cursor
 #   fuzzel          ~/.config/fuzzel/theme.ini, which fuzzel.ini includes
+#   rivernify       "accent" in its config.json (it reloads by itself)
 #   mako            ~/.config/mako/theme, which its config includes
 #   rofi            ~/.config/rofi/accent.rasi, if a theme there imports it
 #   wallpaper       ~/.config/theme/wallpapers/<accent>.* -> ~/.config/wallpaper
@@ -125,6 +126,9 @@ EOF
   if [ -f "$CONFIG/hasklets/config.json" ]; then
     if set_json_accent "$CONFIG/hasklets/config.json"; then say hasklets "ok"; else failed+=(hasklets); fi
   fi
+  if [ -f "$CONFIG/rivernify/config.json" ]; then
+    if set_json_accent "$CONFIG/rivernify/config.json"; then say rivernify "ok"; else failed+=(rivernify); fi
+  fi
   if [ -f "$CONFIG/locklet/config.json" ]; then
     if set_json_accent "$CONFIG/locklet/config.json"; then say locklet "ok (from the next lock)"; else failed+=(locklet); fi
   fi
@@ -197,7 +201,7 @@ case "${1:-}" in
     echo "choices: ${ACCENTS[*]}"
     ;;
   -h|--help)
-    sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'
     ;;
   pick)
     choice=$(printf '%s\n' "${ACCENTS[@]}" | fuzzel --dmenu --prompt "accent ($(current))  ") || exit 0

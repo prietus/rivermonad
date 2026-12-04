@@ -46,9 +46,11 @@ in their repositories (`packaging/arch/`): build and install
 [hasklets](https://github.com/prietus/hasklets),
 [shotlet](https://github.com/prietus/shotlet),
 [locklet](https://github.com/prietus/locklet),
-[spacelet](https://github.com/prietus/spacelet) and
-[docklet](https://github.com/prietus/docklet) first (the last two need
-rivermonad itself: `makepkg -si --pkg rivermonad` before them), then:
+[spacelet](https://github.com/prietus/spacelet),
+[docklet](https://github.com/prietus/docklet) and
+[rivernify](https://github.com/prietus/rivernify) first (spacelet and
+docklet need rivermonad itself: `makepkg -si --pkg rivermonad` before
+them), then:
 
 ```sh
 makepkg -si                # both packages
@@ -88,7 +90,7 @@ It uses the checkouts next to this one (`../waymobar`, `../bgmonad`...)
 and clones the ones that are missing. The order is
 `material-symbols-rounded-fonts` (the bar's icon font, not in Fedora; its
 spec is here), waymobar, bgmonad, hasklets, shotlet, locklet, spacelet,
-docklet and rivermonad. Like the PKGBUILD, `rivermonad.spec` builds
+docklet, rivernify and rivermonad. Like the PKGBUILD, `rivermonad.spec` builds
 **rivermonad-dotfiles** (`noarch`) too, which depends on all of them.
 
 hasklets takes longest: Fedora lacks some of the GTK 4 bindings it needs
@@ -102,7 +104,7 @@ sudo dnf install rpm-build rpmdevtools dnf-plugins-core
 sudo dnf builddep packaging/fedora/rivermonad.spec
 spectool -g -R packaging/fedora/rivermonad.spec
 rpmbuild -bb packaging/fedora/rivermonad.spec
-sudo dnf install ~/rpmbuild/RPMS/*/{,ghc-}rivermonad{,-devel}-0.7.5-*.rpm
+sudo dnf install ~/rpmbuild/RPMS/*/{,ghc-}rivermonad{,-devel}-0.7.6-*.rpm
 ```
 
 The specs build in [COPR](https://copr.fedorainfracloud.org/) too (luna's
@@ -134,7 +136,7 @@ packages are left in `~/debbuild/debs`:
   registered in GHC's package database like Debian's `libghc-*-dev`
   packages, so plain ghc compiles your configuration;
 * `hasklets` (the GTK 4 bindings Ubuntu lacks come from Hackage),
-  `shotlet`, `locklet`, `spacelet`, `docklet`;
+  `shotlet`, `locklet`, `spacelet`, `docklet`, `rivernify`;
 * `rivermonad-dotfiles`, which depends on all of them.
 
 river-fx does not use Ubuntu's wlroots. SceneFX takes the place of the
@@ -151,6 +153,6 @@ PKGBUILDs, and `apt remove` takes any of them away.
 
 1. Bump `version:` in `rivermonad.cabal`, `pkgver` in the PKGBUILD and
    `Version:` in the spec (plus a `%changelog` entry).
-2. Tag it: `git tag -a v0.7.5 -m "rivermonad 0.7.5" && git push --tags`.
+2. Tag it: `git tag -a v0.7.6 -m "rivermonad 0.7.6" && git push --tags`.
 3. Update `sha256sums` in the PKGBUILD with `updpkgsums` (it is `SKIP`
    until the tag exists).

@@ -52,6 +52,7 @@ shotlet:shotlet
 locklet:locklet
 spacelet:spacelet
 docklet:docklet
+rivernify:rivernify
 rivermonad:rivermonad
 '
 [ "$fx" = yes ] && specs="river-fx:river-fx $specs"

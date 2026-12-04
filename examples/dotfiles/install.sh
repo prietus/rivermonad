@@ -20,6 +20,7 @@ config/bgmonad/bgmonad.hs
 config/bgmonad/build
 config/hasklets/config.json
 config/docklet/config.json
+config/rivernify/config.json
 config/river/init
 config/kanshi/config
 config/mako/config
@@ -103,16 +104,18 @@ copy() {   # copy SRC DEST
   # one they compiled last.
   touch "$2"
   echo "installed $2"
-  case "$2" in */waymobar/waymobar.hs|*/hasklets/config.json) glass "$2" ;; esac
+  case "$2" in */waymobar/waymobar.hs|*/hasklets/config.json|*/rivernify/config.json) glass "$2" ;; esac
 }
 
-# The pills of the bar and the cards of hasklets are glass on river-fx,
-# which blurs what is behind them. Plain river does not: there the pills
-# are nearly opaque and the cards opaque.
+# The pills of the bar, the cards of hasklets and the notifications are
+# glass on river-fx, which blurs what is behind them. Plain river does not:
+# there the pills and the notifications are nearly opaque and the cards
+# opaque.
 glass() {   # glass FILE
   case "$(river -version 2>&1)" in
     *fx*) ;;
-    *) sed -i -e 's/^pillAlpha = "99"$/pillAlpha = "e6"/' -e '/^  "opacity": 0\.6,$/d' "$1" ;;
+    *) sed -i -e 's/^pillAlpha = "99"$/pillAlpha = "e6"/' -e '/^  "opacity": 0\.6,$/d' \
+         -e 's/^  "opacity": 0\.82,$/  "opacity": 0.96,/' "$1" ;;
   esac
 }
 

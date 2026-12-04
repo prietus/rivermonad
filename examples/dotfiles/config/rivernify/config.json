@@ -1,0 +1,48 @@
+{
+  "accent": "#cba6f7",
+  "colors": {
+    "background": "#1e1e2e",
+    "text": "#cdd6f4",
+    "dim": "#a6adc8",
+    "faint": "#6c7086",
+    "hover": "#313244",
+    "line": "#45475a",
+    "critical": "#f38ba8"
+  },
+
+  "font": "Inter",
+  "font_size": 10,
+  "width": 380,
+  "radius": 16,
+  "opacity": 0.82,
+  "border": 1,
+  "shadow": 22,
+  "shadow_opacity": 0.45,
+  "glow": 16,
+  "glow_opacity": 0.40,
+  "icon_size": 40,
+  "body_lines": 3,
+
+  "position": "top-right",
+  "margin": 8,
+  "gap": 8,
+  "dim": 0.20,
+
+  "timeout": 5,
+  "timeout_low": 4,
+  "timeout_critical": 0,
+  "max_banners": 4,
+  "history": 60,
+  "pile": 3,
+
+  "focus_window": true,
+  "on_focus": "dismiss",
+  "quiet_focused": true,
+  "fullscreen": "hold",
+  "output": "focused",
+  "show_workspace": true,
+
+  "animation": "slide",
+  "speed": 1.0,
+  "bounce": 0.22
+}

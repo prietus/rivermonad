@@ -7,7 +7,7 @@
 %{?haskell_setup}
 
 Name:           %{pkg_name}
-Version:        0.7.5
+Version:        0.7.6
 Release:        1%{?dist}
 Summary:        Xmonad-style tiling window manager for the river Wayland compositor
 
@@ -78,6 +78,7 @@ Requires:       locklet >= 0.2.1
 Requires:       spacelet
 # The dock, at the left edge.
 Requires:       docklet
+Requires:       rivernify
 # Fedora retired polkit-gnome; mate-polkit is the same GTK agent.
 Requires:       mate-polkit
 Requires:       cliphist
@@ -85,7 +86,8 @@ Requires:       gammastep
 Requires:       geoclue2
 Requires:       foot
 Requires:       fuzzel
-Requires:       mako
+# Configured too (~/.config/mako), for notifications without rivernify.
+Suggests:       mako
 Requires:       kanshi
 Requires:       libnotify
 # shot, screenrec
@@ -246,6 +248,12 @@ desktop-file-validate %{buildroot}%{_datadir}/wayland-sessions/%{name}.desktop
 
 
 %changelog
+* Fri Dec 04 2026 Carlos Prieto Ortiz <prietus@live.com> - 0.7.6-1
+- rivermonad-dotfiles: rivernify for the notifications and their centre (a
+  click on the clock or the bell of the bar, the top-right hot corner; a
+  dot on the workspaces with notifications waiting); mako stays configured
+  and is no longer required
+
 * Fri Dec 04 2026 Carlos Prieto Ortiz <prietus@live.com> - 0.7.5-1
 - The session stops restarting rivermonad when river is gone: after a
   crash of river the loop went on, against the next session

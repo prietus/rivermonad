@@ -90,6 +90,29 @@ out when the pointer is pushed against it (the left edge in the dotfiles;
       spawnOnce "docklet"
 ```
 
+## rivernify, the notifications
+
+[rivernify](https://github.com/prietus/rivernify) is the notification daemon
+and a notification centre: a notification arrives as a banner in the corner
+and then stays in the centre, a pile that spreads into a list
+(`~/.config/rivernify/config.json`). It listens to rivermonad's
+[IPC socket](ipc.md): a click on a notification goes to the window of its
+application, focusing that window dismisses its notifications, and there are
+no banners from the application you are looking at nor over a full screen
+window.
+
+```haskell
+      spawnOnce "rivernify"
+      ...
+      , fxLayers = [ ..., (layerEffects "rivernify") { leBlur = 1 } ]   -- river-fx
+```
+
+In the dotfiles a click on the clock or on the bell of the bar opens the
+centre (`rivernify toggle`), and so does the top-right hot corner; the right
+button on the bell switches "do not disturb", and a dot marks the workspaces
+where an application has notifications waiting. mako is configured too
+(`~/.config/mako`), for those who prefer it: start it in place of rivernify.
+
 ## Log out, reboot, power off
 
 In the dotfiles they are in waymobar's side panel, hidden at the right

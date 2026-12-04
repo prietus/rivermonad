@@ -393,8 +393,8 @@ sed -i 's|^font=Ubuntu Mono derivative Powerline:|font=Ubuntu Mono:|' \
 install -Dm755 "$dotsrc/examples/dotfiles/install.sh" "$pkg/usr/bin/rivermonad-setup"
 install -Dm644 "$dotsrc/examples/dotfiles/README.md" -t "$pkg/usr/share/doc/rivermonad-dotfiles"
 mkdeb rivermonad-dotfiles "$rmver" all "A complete river + rivermonad desktop" \
-  "Depends: rivermonad (= $rmver), waymobar (>= 0.5.0), bgmonad, hasklets (>= 0.1.10.0), shotlet (>= 0.1.3), locklet (>= 0.2.1), spacelet, docklet, policykit-1-gnome, cliphist, gammastep, geoclue-2.0, foot, fuzzel, mako-notifier, kanshi, libnotify-bin, grim, slurp, swappy, wl-clipboard, wf-recorder, wtype, unicode-data, wireplumber, xdg-desktop-portal-wlr, xdg-desktop-portal-gtk, fonts-inter, fonts-ubuntu, fonts-noto-color-emoji, fonts-material-symbols-rounded" \
-  "Recommends: libglib2.0-bin" "Suggests: firefox, gcc, imagemagick"
+  "Depends: rivermonad (= $rmver), waymobar (>= 0.5.0), bgmonad, hasklets (>= 0.1.10.0), shotlet (>= 0.1.3), locklet (>= 0.2.1), spacelet, docklet, rivernify, policykit-1-gnome, cliphist, gammastep, geoclue-2.0, foot, fuzzel, kanshi, libnotify-bin, grim, slurp, swappy, wl-clipboard, wf-recorder, wtype, unicode-data, wireplumber, xdg-desktop-portal-wlr, xdg-desktop-portal-gtk, fonts-inter, fonts-ubuntu, fonts-noto-color-emoji, fonts-material-symbols-rounded" \
+  "Recommends: libglib2.0-bin" "Suggests: mako-notifier, firefox, gcc, imagemagick"
 
 # These two need rivermonad only to run.
 python_script spacelet
@@ -406,6 +406,13 @@ python_script docklet
 mkdeb docklet "$(debver "$(version docklet)")" all \
   "Dock for river and rivermonad that hides at the edge of the screen" \
   "Depends: $gtk_python, rivermonad (>= 0.4.3)"
+
+python_script rivernify
+install -Dm644 "$src/examples/style.css" -t "$pkg/usr/share/doc/rivernify/examples"
+mkdeb rivernify "$(debver "$(version rivernify)")" all \
+  "Notifications and a notification centre for river and rivermonad" \
+  "Depends: $gtk_python, python3-cairo, python3-gi-cairo, gir1.2-gdkpixbuf-2.0, gir1.2-graphene-1.0, gir1.2-pango-1.0" \
+  "Recommends: rivermonad, libnotify-bin" "Provides: notification-daemon"
 
 # ---------------------------------------------------------------- install
 

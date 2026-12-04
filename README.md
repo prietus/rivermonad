@@ -261,14 +261,15 @@ install them in this order:
 6. [rivermonad](https://aur.archlinux.org/packages/rivermonad), the window manager
 7. [spacelet](https://aur.archlinux.org/packages/spacelet), the overview of
    the workspaces, and [docklet](https://aur.archlinux.org/packages/docklet),
-   the dock (both need rivermonad)
+   the dock (both need rivermonad);
+   [rivernify](https://aur.archlinux.org/packages/rivernify), the notifications
 8. [rivermonad-dotfiles](https://aur.archlinux.org/packages/rivermonad-dotfiles),
    built from the same PKGBUILD as rivermonad
 
 By hand:
 
 ```sh
-for p in waymobar bgmonad hasklets shotlet locklet rivermonad spacelet docklet; do
+for p in waymobar bgmonad hasklets shotlet locklet rivermonad spacelet docklet rivernify; do
   git clone https://aur.archlinux.org/$p.git
   case $p in
     rivermonad) (cd $p && makepkg -si --pkg rivermonad) ;;   # the window manager alone

@@ -105,7 +105,11 @@ myConfig = def
                      -- waymobar.hs) and the launcher
                    , (layerEffects "waymobar") { leBlur = 1 }
                    , (layerEffects "launcher") { leBlur = 1, leCornerRadius = 16, leFade = 150 }
-                     -- notifications fade in and out
+                     -- glass behind the notifications (rivernify draws its own
+                     -- corners, shadows and motion: only the blur is river's)
+                   , (layerEffects "rivernify") { leBlur = 1 }
+                     -- mako's, if you use it in place of rivernify: they
+                     -- fade in and out
                    , (layerEffects "notifications") { leFade = 200 } ]
       }
   , logHook            = do
@@ -119,7 +123,12 @@ myConfig = def
   , shadows            = Just def          -- drop shadows under floating windows
   , startupHook        = do
       spawnOnce "waymobar"
-      spawnOnce "mako"
+      -- notifications and the notification centre
+      -- (~/.config/rivernify/config.json): a click on the clock or on the
+      -- bell opens the centre. mako is configured too (~/.config/mako):
+      -- start it here in place of rivernify, and see myNotifications in
+      -- waymobar.hs
+      spawnOnce "rivernify"
       -- wallpaper: bgmonad (~/.config/bgmonad/bgmonad.hs). ~/.config/wallpaper is
       -- a link to the image; change it with
       --   ln -sfn /path/to/image ~/.config/wallpaper

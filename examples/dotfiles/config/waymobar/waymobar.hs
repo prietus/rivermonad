@@ -4,7 +4,8 @@
 -- waymobar rebuilds this file when it changes; check it with
 -- `waymobar --recompile`. Reload: `pkill -x waymobar-aarch6; waymobar &`
 -- Docs: https://github.com/prietus/waymobar
-import Control.Monad (when)
+import Control.Concurrent (forkIO, threadDelay)
+import Control.Monad (forever, void, when)
 import Data.List (isInfixOf, stripPrefix)
 import Data.Maybe (fromMaybe)
 import Control.Exception (SomeException, try)
@@ -13,6 +14,7 @@ import GHC.Clock (getMonotonicTime)
 import System.Environment (lookupEnv)
 
 import Waymobar
+import Waymobar.JSON (JValue (..), lookupKey, parse)
 
 -- Catppuccin Mocha (same palette as rivermonad's borders, foot, fuzzel, mako)
 base, surface0, surface1, overlay0, subtext, text', mauve, blue, sky, teal,
@@ -78,6 +80,7 @@ main = waymobar def
   , hotCorners =
       [ (TopLeftCorner, spawn "spacelet")      -- the overview of the workspaces
       , (BottomRightCorner, spawn "locklet")   -- lock the screen (locklet)
+      , (TopRightCorner, spawn "rivernify open")  -- the notification centre
       ]
     -- push the pointer against the right edge of the screen
   , sidePanel = Just mySidePanel
@@ -103,8 +106,9 @@ main = waymobar def
       , inClickablePill screenshot
       -- one pill around all the tray icons
       , groupStyle pill { stylePadding = Just 8 } (tray defaultTray { traySymbolicColor = white })
-        -- the date is also the calendar: the agenda opens with the pointer on it
-      , inClickablePill (withCalendar myCalendar (clock "%a %d %b|%H:%M"))
+        -- the date is also the calendar: the agenda opens with the pointer on it;
+        -- a click opens the notification centre (rivernify), another closes it
+      , inClickablePill myClock
       ]
   }
 
@@ -219,12 +223,33 @@ wsIcon "term" = symPlain "terminal"
 wsIcon _      = ""
 
 -- web/code/term always; numbered workspaces only when they have windows or
--- are on screen (a block with an empty label is not drawn).
+-- are on screen (a block with an empty label is not drawn). A dot marks the
+-- workspaces where an application has notifications waiting (rivernify
+-- says which, see 'rivernifyStatus'); not the one you are on.
 myWorkspaces :: Widget
-myWorkspaces = workspaces defaultWorkspaces
+myWorkspaces = Widget $ \env -> do
+  waiting <- newIORef []
+  void $ forkIO $ forever $ do
+    st <- rivernifyStatus
+    let now = case st >>= lookupKey "workspaces" of
+          Just (JObj ws) -> map fst ws
+          _ -> []
+    old <- readIORef waiting
+    when (now /= old) (writeIORef waiting now >> redraw env)
+    threadDelay 1000000
+  pure $ \out -> do
+    names <- readIORef waiting
+    draw <- startWidget (workspacesWith names) env
+    draw out
+
+workspacesWith :: [String] -> Widget
+workspacesWith waiting = workspaces defaultWorkspaces
   { wsLabel = \w ->
       if wsName w `elem` ["web", "code", "term"] || wsWindows w > 0 || wsVisible w
         then wsIcon (wsName w) ++ escape (wsName w)
+               ++ (if wsName w `elem` waiting && not (wsFocused w)
+                     then "<span foreground='" ++ accent ++ "' size='70%' rise='2pt'>  ●</span>"
+                     else "")
         else ""
   , wsPadding = 11
     -- each workspace is a small pill inside the big one
@@ -356,17 +381,77 @@ hiddenWindows = Widget $ \env -> pure $ \_ -> do
   let n = sum [ wsWindows w | Just st <- [mst], w <- rsWorkspaces st, wsName w == "hidden" ]
   pure [ block (sym "visibility_off" ++ num (show n)) | n > 0 ]
 
--- Notifications from mako: a bell (crossed out in "do not disturb") and how
--- many arrived since you last looked. A click lists the recent ones (and
--- "do not disturb"); the right button switches "do not disturb".
+-- Notifications from rivernify: a bell (crossed out in "do not
+-- disturb") and how many arrived since you last opened the centre. A click
+-- opens the centre, like a click on the clock; the right button switches
+-- "do not disturb". rivernify keeps $XDG_RUNTIME_DIR/rivernify.status up to
+-- date; hidden while it is not running.
+--
+-- For mako in place of rivernify (its configuration is in ~/.config/mako):
+-- start it in rivermonad.hs and use waymobar's own widget here,
+--
+-- > myNotifications = notifications defaultNotifications { notifLabel = \st -> ... }
+--
+-- with 'nsDnd' and 'nsUnseen' of the state; a click lists the recent ones.
 myNotifications :: Widget
-myNotifications = notifications defaultNotifications
-  { notifLabel = \st ->
-      (if nsDnd st then sym1 "notifications_off" else sym1 "notifications")
-        ++ (if nsUnseen st > 0
-              then "  <span foreground='" ++ accent ++ "'><b>" ++ num (show (nsUnseen st)) ++ "</b></span>"
-              else "")
-  }
+myNotifications = onClick click $ periodicIO 1 $ pure $ do
+  status <- rivernifyStatus
+  pure $ case status of
+    Nothing -> ""
+    Just st ->
+      let dnd = lookupKey "dnd" st == Just (JBool True)
+          unseen = case lookupKey "unseen" st of
+            Just (JNum n) -> round n :: Int
+            _ -> 0
+      in (if dnd then sym1 "notifications_off" else sym1 "notifications")
+           ++ (if unseen > 0
+                 then "  <span foreground='" ++ accent ++ "'><b>" ++ num (show unseen) ++ "</b></span>"
+                 else "")
+  where
+    click c = case clickButton c of
+      LeftButton -> spawn "rivernify toggle"
+      RightButton -> spawn "rivernify dnd toggle"
+      _ -> pure ()
+
+-- | The clock and the agenda under it. A click opens rivernify's centre
+-- (another closes it), and the agenda gets out of the way: it is not shown
+-- while the centre is open nor for a moment after a click, so it does not
+-- jump in front of the notifications (the pointer is still on the clock).
+myClock :: Widget
+myClock = Widget $ \env -> do
+  open <- newIORef False       -- the centre is open, says rivernify
+  clicked <- newIORef (-10)    -- when the clock was last clicked
+  void $ forkIO $ forever $ do
+    st <- rivernifyStatus
+    let now = (st >>= lookupKey "open") == Just (JBool True)
+    old <- readIORef open
+    when (now /= old) (writeIORef open now >> redraw env)
+    threadDelay 300000
+  draw <- startWidget (withCalendar myCalendar (clock "%a %d %b|%H:%M")) env
+  let grace = 2.5 :: Double
+      click inner c = do
+        maybe (pure ()) ($ c) inner
+        when (clickButton c == LeftButton) $ do
+          getMonotonicTime >>= writeIORef clicked
+          redraw env
+          spawn "rivernify toggle"
+          void $ forkIO $ threadDelay (round (grace * 1000000) + 50000) >> redraw env
+  pure $ \out -> do
+    isOpen <- readIORef open
+    since <- (-) <$> getMonotonicTime <*> readIORef clicked
+    bs <- draw out
+    pure [ b { blockHoverMarkup = if isOpen || since < grace then Nothing else blockHoverMarkup b
+             , blockOnClick = Just (click (blockOnClick b)) }
+         | b <- bs ]
+
+-- | What rivernify says of itself: {"dnd": false, "count": 3, "unseen": 1,
+-- "open": false, "wm": true, "workspaces": {"web": 2}}; Nothing while it is
+-- not running.
+rivernifyStatus :: IO (Maybe JValue)
+rivernifyStatus = do
+  dir <- fromMaybe "/tmp" <$> lookupEnv "XDG_RUNTIME_DIR"
+  r <- try (readFile (dir ++ "/rivernify.status") >>= \c -> length c `seq` pure c) :: IO (Either SomeException String)
+  pure (either (const Nothing) parse r)
 
 -- The on-screen display, with the bar's icons and colours.
 myOsd :: OsdConfig
