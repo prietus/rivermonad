@@ -87,9 +87,11 @@ last three ask first).
 
 On [river-fx](https://github.com/prietus/river-fx) (river drawn with
 SceneFX) windows get rounded corners, translucency, blur and shadows, and
-the pills of the bar are glass. On plain river none of that is drawn, and
-`install.sh` makes the pills nearly opaque (`pillAlpha` in `waymobar.hs`:
-`"99"` for river-fx, `"e6"` for river).
+the pills of the bar and the cards of hasklets are glass, with a shadow
+under the cards. On plain river none of that is drawn, and `install.sh`
+makes the pills nearly opaque (`pillAlpha` in `waymobar.hs`: `"99"` for
+river-fx, `"e6"` for river) and the cards opaque (no `"opacity"` in
+hasklets' `config.json`).
 
 [locklet](https://github.com/prietus/locklet) locks the screen
 (`Super+Shift+L`, the bottom-right hot corner, and on its own after 10

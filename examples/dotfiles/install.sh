@@ -103,15 +103,16 @@ copy() {   # copy SRC DEST
   # one they compiled last.
   touch "$2"
   echo "installed $2"
-  case "$2" in */waymobar/waymobar.hs) glass "$2" ;; esac
+  case "$2" in */waymobar/waymobar.hs|*/hasklets/config.json) glass "$2" ;; esac
 }
 
-# The pills of the bar are glass on river-fx, which blurs what is behind
-# them. Plain river does not: make them nearly opaque there.
-glass() {   # glass WAYMOBAR.HS
+# The pills of the bar and the cards of hasklets are glass on river-fx,
+# which blurs what is behind them. Plain river does not: there the pills
+# are nearly opaque and the cards opaque.
+glass() {   # glass FILE
   case "$(river -version 2>&1)" in
     *fx*) ;;
-    *) sed -i 's/^pillAlpha = "99"$/pillAlpha = "e6"/' "$1" ;;
+    *) sed -i -e 's/^pillAlpha = "99"$/pillAlpha = "e6"/' -e '/^  "opacity": 0\.6,$/d' "$1" ;;
   esac
 }
 

@@ -96,16 +96,17 @@ myConfig = def
         -- the focused window's shadow in the accent colour: a glow
       , fxFocusedShadowColor = Just accent
         -- effects for layer surfaces, by namespace. Glass: blur behind the
-        -- pills of the bar (see pillAlpha in waymobar.hs) and the launcher
-      , fxLayers = [ (layerEffects "waymobar") { leBlur = 1 }
+        -- hasklets cards ("opacity" in its config.json) and a shadow under
+        -- them; the radius is that of the cards, 16 x the scale of hasklets.
+        -- The cards of a column share one surface, and so one shadow: drag
+        -- a card to a place of its own and it gets its own
+      , fxLayers = [ (layerEffects "hasklets") { leCornerRadius = 21, leBlur = 1, leShadow = Just def { shadowRadius = 22, shadowOpacity = 0.55 } }
+                     -- blur behind the pills of the bar (see pillAlpha in
+                     -- waymobar.hs) and the launcher
+                   , (layerEffects "waymobar") { leBlur = 1 }
                    , (layerEffects "launcher") { leBlur = 1, leCornerRadius = 16, leFade = 150 }
                      -- notifications fade in and out
                    , (layerEffects "notifications") { leFade = 200 } ]
-        -- To add to fxLayers: a shadow under each hasklets card, for cards
-        -- dragged to a place of their own (the ones still in columns share
-        -- one surface, and one square shadow); the radius is that of the
-        -- cards, 16 x the scale of hasklets:
-        --   (layerEffects "hasklets") { leCornerRadius = 20, leShadow = Just def { shadowRadius = 22, shadowOpacity = 0.55 } }
       }
   , logHook            = do
       workspaceHistoryHook
