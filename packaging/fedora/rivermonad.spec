@@ -7,8 +7,8 @@
 %{?haskell_setup}
 
 Name:           %{pkg_name}
-Version:        0.7.3
-Release:        2%{?dist}
+Version:        0.7.4
+Release:        1%{?dist}
 Summary:        Xmonad-style tiling window manager for the river Wayland compositor
 
 License:        BSD-3-Clause
@@ -246,12 +246,17 @@ desktop-file-validate %{buildroot}%{_datadir}/wayland-sessions/%{name}.desktop
 
 
 %changelog
-* Thu Dec 03 2026 Carlos Prieto Ortiz <prietus@live.com> - 0.7.3-2
+* Fri Dec 04 2026 Carlos Prieto Ortiz <prietus@live.com> - 0.7.4-1
+- rivermonad-dotfiles: the docklet dock, a side panel in the bar (accent
+  colour, rebuild, lock, log out, reboot, power off) in place of its log
+  out button, the applications grid, and a wallpaper for each accent
+- rivermonad-dotfiles: on river-fx the pills of the bar and the hasklets
+  cards are glass, the cards with a shadow; rivermonad-setup leaves them
+  opaque on plain river
 - rivermonad-dotfiles: mate-polkit as the polkit agent (Fedora retired
   polkit-gnome, and the agent was looked for in /usr/lib)
-- rivermonad-dotfiles: the docklet dock, a side panel in the bar (accent
-  colour, lock, log out, reboot, power off) in place of its log out button,
-  the applications grid, glass on river-fx, and a wallpaper for each accent
+- rivermonad-setup: the files it copies are new, so a configuration
+  compiled before is compiled again
 
 * Tue Dec 01 2026 Carlos Prieto Ortiz <prietus@live.com> - 0.7.3-1
 - rivermonad-dotfiles: `theme` also sets the accent of shotlet (it needs
