@@ -593,6 +593,8 @@ data XState = XState
   , needsCenter     :: !(S.Set Window)  -- ^ floats to center once their size is known
   , atTextCursor    :: !(S.Set Window)  -- ^ of those, the ones to put next to the text cursor instead
   , textCursor      :: !(Maybe Rectangle) -- ^ where text is being typed, if known (river-fx-v1 >= 6)
+  , urgent          :: !(S.Set Window)  -- ^ windows that want attention: they rang the bell or asked to
+                                        --   be activated (river-fx-v1 >= 7); until they get the focus
   , shownWindows    :: !(S.Set Window)  -- ^ on screen after the last layout (not hidden by it)
   , anims           :: !(M.Map Window Anim)        -- ^ windows on their way somewhere
   , shownPos        :: !(M.Map Window (Int, Int))  -- ^ where each shown window was last drawn

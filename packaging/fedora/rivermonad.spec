@@ -7,7 +7,7 @@
 %{?haskell_setup}
 
 Name:           %{pkg_name}
-Version:        0.7.7
+Version:        0.8.0
 Release:        1%{?dist}
 Summary:        Xmonad-style tiling window manager for the river Wayland compositor
 
@@ -69,7 +69,7 @@ managers.
 Summary:        A complete river + rivermonad desktop
 BuildArch:      noarch
 Requires:       %{name} = %{version}-%{release}
-Requires:       waymobar >= 0.6.0
+Requires:       waymobar >= 0.7.0
 Requires:       bgmonad
 Requires:       hasklets >= 0.1.10.0
 Requires:       shotlet >= 0.1.3
@@ -248,6 +248,14 @@ desktop-file-validate %{buildroot}%{_datadir}/wayland-sessions/%{name}.desktop
 
 
 %changelog
+* Sat Dec 05 2026 Carlos Prieto Ortiz <prietus@live.com> - 0.8.0-1
+- Windows that want attention, on river-fx 0.5.2.fx6 (river-fx-v1 version
+  7): a window whose client rang the system bell or asked for it to be
+  activated is urgent until it gets the focus; "urgent" in the IPC state;
+  Rivermonad.Hooks.UrgencyHook (focusUrgent, withUrgencyHook)
+- rivermonad-dotfiles: the bar marks such a window and its workspace in
+  red (waymobar 0.7.0), Super+U goes to it
+
 * Sat Dec 05 2026 Carlos Prieto Ortiz <prietus@live.com> - 0.7.7-1
 - rivermonad-dotfiles: waymobar 0.6.0's compact widgets (a click shows the
   figure), a drawer for CPU, memory and battery, the phase of the moon on

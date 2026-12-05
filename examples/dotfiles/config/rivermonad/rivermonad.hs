@@ -22,6 +22,7 @@ import Rivermonad.Hooks.ManageHelpers
 import Rivermonad.Hooks.OnPropertyChange
 import Rivermonad.Hooks.PositionStoreHooks
 import Rivermonad.Hooks.RefocusLast
+import Rivermonad.Hooks.UrgencyHook
 import Rivermonad.Hooks.WindowSwallowing
 import Rivermonad.Hooks.WorkspaceHistory
 import Rivermonad.Layout.Accordion
@@ -211,6 +212,9 @@ myKeys :: [(String, String, X ())]
 myKeys =
   [ ("M-b",         "Firefox: focus it, or start it",       runOrRaise "firefox" isFirefox)
   , ("M-a",         "Overview of the workspaces (spacelet)", spawn "spacelet")
+    -- a window that rang the bell or asked to be activated (river-fx):
+    -- the bar marks it and its workspace in red until you go there
+  , ("M-u",         "Go to the window that wants attention", focusUrgent)
   , ("M-g",         "Go to a window (fuzzel)",              gotoMenu)
   , ("M-S-g",       "Bring a window here (fuzzel)",         bringMenu)
   , ("M-z",         "Full screen without borders (toggle)", sendMessage ToggleLayout)

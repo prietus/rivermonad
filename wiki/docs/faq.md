@@ -59,10 +59,19 @@ XDG_CURRENT_DESKTOP=GNOME gnome-control-center online-accounts
 
 ## Urgency hints, "window demands attention"
 
-Not possible today: river 0.5 ignores `xdg-activation` requests and does
-not pass them to the window manager, so there is no `UrgencyHook`. Desktop
-notifications (mako) still reach you from any workspace; foot can turn the
-terminal bell into a notification with `notify=yes` in `[bell]`.
+On [river-fx](https://github.com/prietus/river-fx) 0.5.2.fx6 or newer: it
+tells rivermonad when a client rings the system bell for a window
+(`xdg-system-bell-v1`) or asks for it to be activated (`xdg-activation-v1`).
+rivermonad keeps the window as urgent until it gets the focus and says so in
+the state of the [IPC socket](ipc.md) (`"urgent"` on the window and on its
+workspace), for a bar to mark it; `Rivermonad.Hooks.UrgencyHook` has
+`focusUrgent`, to go to it with a key, and `withUrgencyHook`, to do
+something when it happens. foot rings the system bell by default.
+
+Plain river 0.5 ignores both requests and does not pass them to the window
+manager. There, desktop notifications still reach you from any workspace;
+foot can turn the terminal bell into a notification with `notify=yes` in
+`[bell]`.
 
 ## HDR
 

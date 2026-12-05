@@ -94,6 +94,13 @@ defaultHandler ev = case ev of
   EvRiverFxV1 _ (RiverFxV1TextCursor x y w h) ->
     modify $ \s -> s { textCursor = Just (Rectangle (fi x) (fi y) (fi w) (fi h)) }
   EvRiverFxV1 _ RiverFxV1TextCursorGone -> modify $ \s -> s { textCursor = Nothing }
+  -- A window rang the bell or asked to be activated: it is urgent until
+  -- it gets the focus. This is not a manage sequence: tell the bars now.
+  EvRiverFxV1 _ (RiverFxV1Attention w _) -> do
+    ws <- gets windowset
+    when (W.member w ws && W.peek ws /= Just w) $ do
+      modify $ \s -> s { urgent = S.insert w (urgent s) }
+      catchX publishState (pure ())
   EvRiverWindowManagerV1 _ e -> onManager e
   EvRiverWindowV1 w e -> onWindow w e
   EvRiverOutputV1 o e -> onOutput o e
@@ -235,6 +242,7 @@ windowClosed w = do
     , fullscreen = S.delete w (fullscreen s)
     , needsCenter = S.delete w (needsCenter s)
     , atTextCursor = S.delete w (atTextCursor s)
+    , urgent = S.delete w (urgent s)
     , anims = M.delete w (anims s)
     , shownPos = M.delete w (shownPos s)
     , newWindows = filter (/= w) (newWindows s)
@@ -407,6 +415,8 @@ manageBody = do
   reorderRestored
   runPending
   checkLogout
+  -- the window with the focus has the attention it wanted
+  modify $ \s -> s { urgent = maybe id S.delete (W.peek (windowset s)) (urgent s) }
   lh <- asks (logHook . config)
   void (userCode lh)
   applyManage
@@ -1075,14 +1085,16 @@ matchingWindows (WindowCriteria app tit ident) = do
 --
 -- @{"State":{"workspaces":[...],"focused_output":...,"title":...,"app_id":...}}@
 -- Each workspace: name, idx (1-based, configuration order first), output
--- (connector name or null), focused, visible, windows, layout, extra (not
--- in the configured workspaces, e.g. the scratchpad one). "windows" lists
--- every window: id, app_id, title, workspace, focused, floating, hidden
--- (on a workspace outside the configured ones: minimised, a scratchpad).
+-- (connector name or null), focused, visible, windows, layout, urgent (a
+-- window of it wants attention), extra (not in the configured workspaces,
+-- e.g. the scratchpad one). "windows" lists every window: id, app_id,
+-- title, workspace, focused, floating, urgent, hidden (on a workspace
+-- outside the configured ones: minimised, a scratchpad).
 publishState :: X ()
 publishState = do
   ws <- gets windowset
   infos <- gets windowInfo
+  urg <- gets urgent
   outs <- gets outputs
   tags <- userWorkspaces
   publish <- asks ipcPublish
@@ -1103,6 +1115,7 @@ publishState = do
           , ("visible", J.JBool (M.member t shownOn))
           , ("windows", J.JNum (fromIntegral (length (W.integrate' (W.stack w)))))
           , ("layout", J.str (description (W.layout w)))
+          , ("urgent", J.JBool (any (`S.member` urg) (W.integrate' (W.stack w))))
           , ("extra", J.JBool (t `notElem` tags)) ]
       focusedInfo = W.peek ws >>= \w -> M.lookup w infos
       -- every window, workspace by workspace in their order, each in its
@@ -1116,6 +1129,7 @@ publishState = do
           , ("workspace", J.str t)
           , ("focused", J.JBool (have && W.peek ws == Just w))
           , ("floating", J.JBool (M.member w (W.floating ws)))
+          , ("urgent", J.JBool (S.member w urg))
           , ("hidden", J.JBool (t `notElem` tags)) ]
       allWins = [ j | t <- ordered, Just wsp <- [M.lookup t byTag]
                     , w <- W.integrate' (W.stack wsp), Just j <- [winJsonAll t w] ]

@@ -266,6 +266,9 @@ workspacesWith waiting = workspaces defaultWorkspaces
   , visibleStyle = wsHover { styleFg = Just yellow }                     -- on the other monitor
   , hiddenStyle  = wsHover { styleFg = Just subtext }
   , emptyStyle   = wsHover { styleFg = Just overlay0 }
+    -- a window of it wants attention: it rang the bell or asked to be
+    -- activated (river-fx); until you go there
+  , urgentStyle  = wsPill { styleFg = Just base, styleBg = Just red }
   }
   & groupStyle pill { stylePadding = Just 3 }   -- the big pill around them
   where
@@ -505,6 +508,7 @@ myTaskbar = taskbar defaultTaskbar
   , tbFocusedStyle = tbPill { styleBg = Just surface1 }
   , tbNormalStyle  = tbPill { styleHover = Just noStyle { styleBg = Just surface0 } }
   , tbHiddenStyle  = tbPill { styleFg = Just overlay0, styleHover = Just noStyle { styleBg = Just surface0 } }
+  , tbUrgentStyle  = tbPill { styleBg = Just (red ++ "55"), styleHover = Just noStyle { styleBg = Just surface0 } }
   , tbIconSize = 16
   , tbPadding = 10
   }

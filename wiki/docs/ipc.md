@@ -31,7 +31,7 @@ the state changes (and the current state at once):
 {"State":{
   "workspaces":[
     {"name":"web","idx":1,"output":"DP-1","focused":true,"visible":true,
-     "windows":2,"layout":"Spacing Tall","extra":false},
+     "windows":2,"layout":"Spacing Tall","urgent":false,"extra":false},
     ...],
   "focused_output":"DP-1",
   "title":"README.md - nvim",
@@ -47,11 +47,12 @@ the state changes (and the current state at once):
 | `workspaces[].visible` | shown on some output |
 | `workspaces[].windows` | how many windows it has |
 | `workspaces[].layout` | the layout's description |
+| `workspaces[].urgent`, `windows[].urgent` | the window wants attention (it rang the bell or asked to be activated) and has not had the focus since; only on river-fx 0.5.2.fx6 or newer, see [`UrgencyHook`](modules/hooks/UrgencyHook.md) |
 | `workspaces[].extra` | one of the window manager's own, not yours (the scratchpads' `NSP`, minimised windows' `hidden`): bars usually skip these. Workspaces added at run time ([`DynamicWorkspaces`](modules/actions/DynamicWorkspaces.md)) are yours: they come after the configured ones, not extra |
 | `focused_output` | the focused output's connector name |
 | `title`, `app_id` | of the focused window, or `null` |
 | `keyboard_layout` | the active xkb layout's name |
-| `windows[]` | every window, workspace by workspace in stack order: `id`, `app_id`, `title`, `workspace`, `focused`, `floating`, `hidden` (minimised or a waiting scratchpad); for task bars |
+| `windows[]` | every window, workspace by workspace in stack order: `id`, `app_id`, `title`, `workspace`, `focused`, `floating`, `urgent`, `hidden` (minimised or a waiting scratchpad); for task bars |
 
 ### `{"Action": A}`
 

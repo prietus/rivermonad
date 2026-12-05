@@ -1,6 +1,6 @@
 cabal-version:      3.0
 name:               rivermonad
-version:            0.7.7
+version:            0.8.0
 synopsis:           An xmonad-style tiling window manager for the river Wayland compositor
 description:
   rivermonad brings xmonad's model (StackSet, layouts, manage hooks and a
@@ -60,6 +60,7 @@ library
     Rivermonad.Hooks.OnPropertyChange
     Rivermonad.Hooks.PositionStoreHooks
     Rivermonad.Hooks.RefocusLast
+    Rivermonad.Hooks.UrgencyHook
     Rivermonad.Hooks.WorkspaceHistory
     Rivermonad.Hooks.StatusBar
     Rivermonad.IPC

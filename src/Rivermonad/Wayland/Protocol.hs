@@ -2146,22 +2146,29 @@ decodeRiverLibinputResultV1Event 1 = Just (pure (RiverLibinputResultV1Unsupporte
 decodeRiverLibinputResultV1Event 2 = Just (pure (RiverLibinputResultV1Invalid, []))
 decodeRiverLibinputResultV1Event _ = Nothing
 
--- * river_fx_v1 (version 6)
+-- * river_fx_v1 (version 7)
 
 riverFxV1Interface :: ByteString
 riverFxV1Interface = "river_fx_v1"
 
 riverFxV1Version :: Word32
-riverFxV1Version = 6
+riverFxV1Version = 7
+
+riverFxV1AttentionReasonBell :: Word32
+riverFxV1AttentionReasonBell = 0
+riverFxV1AttentionReasonActivation :: Word32
+riverFxV1AttentionReasonActivation = 1
 
 data RiverFxV1Event
   = RiverFxV1TextCursor !Int32 !Int32 !Int32 !Int32
   | RiverFxV1TextCursorGone
+  | RiverFxV1Attention !ObjectId !Word32
   deriving (Show)
 
 decodeRiverFxV1Event :: Word16 -> Maybe (Get (RiverFxV1Event, [(ObjectId, ByteString)]))
 decodeRiverFxV1Event 0 = Just (do { a0 <- getInt; a1 <- getInt; a2 <- getInt; a3 <- getInt; pure (RiverFxV1TextCursor a0 a1 a2 a3, []) })
 decodeRiverFxV1Event 1 = Just (pure (RiverFxV1TextCursorGone, []))
+decodeRiverFxV1Event 2 = Just (do { a0 <- getObj; a1 <- getUint; pure (RiverFxV1Attention a0 a1, []) })
 decodeRiverFxV1Event _ = Nothing
 
 -- | river_fx_v1.destroy (opcode 0)
