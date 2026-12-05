@@ -17,7 +17,7 @@ optdepends=('foot: the default terminal'
             'river-fx: river with rounded corners, translucency, blur, shadows and fades (replaces river)'
             'libnotify: notifications when the configuration fails to compile')
 source=("$pkgbase-$pkgver.tar.gz::$url/archive/v$pkgver.tar.gz")
-sha256sums=('SKIP')
+sha256sums=('245aa51ab63b22f11f68cfdd4160dd8be2daa9f6dc71e77972e45a4903817357')
 
 build() {
   cd $pkgbase-$pkgver
