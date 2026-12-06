@@ -7,7 +7,7 @@
 %{?haskell_setup}
 
 Name:           %{pkg_name}
-Version:        0.8.0
+Version:        0.9.0
 Release:        1%{?dist}
 Summary:        Xmonad-style tiling window manager for the river Wayland compositor
 
@@ -79,6 +79,7 @@ Requires:       spacelet
 # The dock, at the left edge.
 Requires:       docklet
 Requires:       rivernify
+Requires:       themelet
 # Fedora retired polkit-gnome; mate-polkit is the same GTK agent.
 Requires:       mate-polkit
 Requires:       cliphist
@@ -248,6 +249,14 @@ desktop-file-validate %{buildroot}%{_datadir}/wayland-sessions/%{name}.desktop
 
 
 %changelog
+* Sun Dec 06 2026 Carlos Prieto Ortiz <prietus@live.com> - 0.9.0-1
+- IPC: the action SetEffects changes the effects of river-fx while running
+  (ResetEffects undoes it), and the state says whether the compositor is
+  river-fx and the effects in force ("fx")
+- rivermonad-dotfiles: themelet, a window for the accent colour and the
+  look of the windows (Super+Ctrl+T, the palette of the side panel); the
+  look is now a few named lines of rivermonad.hs, which themelet rewrites
+
 * Sat Dec 05 2026 Carlos Prieto Ortiz <prietus@live.com> - 0.8.0-1
 - Windows that want attention, on river-fx 0.5.2.fx6 (river-fx-v1 version
   7): a window whose client rang the system bell or asked for it to be

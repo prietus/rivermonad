@@ -48,7 +48,8 @@ in their repositories (`packaging/arch/`): build and install
 [locklet](https://github.com/prietus/locklet),
 [spacelet](https://github.com/prietus/spacelet),
 [docklet](https://github.com/prietus/docklet) and
-[rivernify](https://github.com/prietus/rivernify) first (spacelet and
+[rivernify](https://github.com/prietus/rivernify) first, and
+[themelet](https://github.com/prietus/themelet) after rivermonad (spacelet and
 docklet need rivermonad itself: `makepkg -si --pkg rivermonad` before
 them), then:
 
@@ -90,7 +91,7 @@ It uses the checkouts next to this one (`../waymobar`, `../bgmonad`...)
 and clones the ones that are missing. The order is
 `material-symbols-rounded-fonts` (the bar's icon font, not in Fedora; its
 spec is here), waymobar, bgmonad, hasklets, shotlet, locklet, spacelet,
-docklet, rivernify and rivermonad. Like the PKGBUILD, `rivermonad.spec` builds
+docklet, rivernify, themelet and rivermonad. Like the PKGBUILD, `rivermonad.spec` builds
 **rivermonad-dotfiles** (`noarch`) too, which depends on all of them.
 
 hasklets takes longest: Fedora lacks some of the GTK 4 bindings it needs
@@ -104,7 +105,7 @@ sudo dnf install rpm-build rpmdevtools dnf-plugins-core
 sudo dnf builddep packaging/fedora/rivermonad.spec
 spectool -g -R packaging/fedora/rivermonad.spec
 rpmbuild -bb packaging/fedora/rivermonad.spec
-sudo dnf install ~/rpmbuild/RPMS/*/{,ghc-}rivermonad{,-devel}-0.8.0-*.rpm
+sudo dnf install ~/rpmbuild/RPMS/*/{,ghc-}rivermonad{,-devel}-0.9.0-*.rpm
 ```
 
 The specs build in [COPR](https://copr.fedorainfracloud.org/) too (luna's
@@ -136,7 +137,7 @@ packages are left in `~/debbuild/debs`:
   registered in GHC's package database like Debian's `libghc-*-dev`
   packages, so plain ghc compiles your configuration;
 * `hasklets` (the GTK 4 bindings Ubuntu lacks come from Hackage),
-  `shotlet`, `locklet`, `spacelet`, `docklet`, `rivernify`;
+  `shotlet`, `locklet`, `spacelet`, `docklet`, `rivernify`, `themelet`;
 * `rivermonad-dotfiles`, which depends on all of them.
 
 river-fx does not use Ubuntu's wlroots. SceneFX takes the place of the
@@ -153,6 +154,6 @@ PKGBUILDs, and `apt remove` takes any of them away.
 
 1. Bump `version:` in `rivermonad.cabal`, `pkgver` in the PKGBUILD and
    `Version:` in the spec (plus a `%changelog` entry).
-2. Tag it: `git tag -a v0.8.0 -m "rivermonad 0.8.0" && git push --tags`.
+2. Tag it: `git tag -a v0.9.0 -m "rivermonad 0.9.0" && git push --tags`.
 3. Update `sha256sums` in the PKGBUILD with `updpkgsums` (it is `SKIP`
    until the tag exists).

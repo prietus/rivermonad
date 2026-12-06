@@ -225,6 +225,9 @@ one accent colour, and `theme <accent>` changes it everywhere in a few
 seconds: the borders and tabs of rivermonad, waymobar, hasklets, the
 terminal, the launcher, the notifications, GTK and the wallpaper. `theme`
 alone lists the fourteen accents and `theme pick` offers them in fuzzel.
+[themelet](https://github.com/prietus/themelet) is a window for it and for
+the look of the windows (corner radius, blur, glow, shadows...), which
+shows each value as you move its control.
 
 ![theme: the accent colour of the whole desktop changing, one accent after another: bar, widgets, window border and wallpaper](docs/themes.webp)
 
@@ -262,14 +265,16 @@ install them in this order:
 7. [spacelet](https://aur.archlinux.org/packages/spacelet), the overview of
    the workspaces, and [docklet](https://aur.archlinux.org/packages/docklet),
    the dock (both need rivermonad);
-   [rivernify](https://aur.archlinux.org/packages/rivernify), the notifications
+   [rivernify](https://aur.archlinux.org/packages/rivernify), the notifications;
+   [themelet](https://aur.archlinux.org/packages/themelet), the window for
+   the accent colour and the look (it needs rivermonad)
 8. [rivermonad-dotfiles](https://aur.archlinux.org/packages/rivermonad-dotfiles),
    built from the same PKGBUILD as rivermonad
 
 By hand:
 
 ```sh
-for p in waymobar bgmonad hasklets shotlet locklet rivermonad spacelet docklet rivernify; do
+for p in waymobar bgmonad hasklets shotlet locklet rivermonad spacelet docklet rivernify themelet; do
   git clone https://aur.archlinux.org/$p.git
   case $p in
     rivermonad) (cd $p && makepkg -si --pkg rivermonad) ;;   # the window manager alone
@@ -290,7 +295,7 @@ rivermonad-setup           # never overwrites; --force replaces and keeps a .bak
 ```
 
 Then log out and choose "river + rivermonad" on the login screen. The
-wallpaper is the one of the accent colour (`theme pick`, `Super+Ctrl+T`);
+wallpaper is the one of the accent colour (themelet, `Super+Ctrl+T`);
 for a picture of your own, `ln -sfn /path/to/image ~/.config/wallpaper`. If you
 log in before running `rivermonad-setup`, rivermonad starts with its
 defaults (`Super+Shift+Enter` opens a terminal) and a notification reminds

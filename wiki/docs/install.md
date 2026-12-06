@@ -21,12 +21,14 @@ this order:
 7. [spacelet](https://aur.archlinux.org/packages/spacelet), the overview of
    the workspaces, and [docklet](https://aur.archlinux.org/packages/docklet),
    the dock (both need rivermonad);
-   [rivernify](https://aur.archlinux.org/packages/rivernify), the notifications
+   [rivernify](https://aur.archlinux.org/packages/rivernify), the notifications;
+   [themelet](https://aur.archlinux.org/packages/themelet), the window for
+   the accent colour and the look (it needs rivermonad)
 8. [rivermonad-dotfiles](https://aur.archlinux.org/packages/rivermonad-dotfiles),
    built from the same PKGBUILD as rivermonad
 
 ```sh
-for p in waymobar bgmonad hasklets shotlet locklet rivermonad spacelet docklet rivernify; do
+for p in waymobar bgmonad hasklets shotlet locklet rivermonad spacelet docklet rivernify themelet; do
   git clone https://aur.archlinux.org/$p.git
   case $p in
     rivermonad) (cd $p && makepkg -si --pkg rivermonad) ;;   # the window manager alone
@@ -48,7 +50,7 @@ rivermonad-setup           # never overwrites; --force replaces and keeps a .bak
 ```
 
 Then log out and choose **river + rivermonad** on the login screen. The
-wallpaper is the one of the accent colour (`theme pick`, `Super+Ctrl+T`);
+wallpaper is the one of the accent colour (themelet, `Super+Ctrl+T`);
 for a picture of your own, `ln -sfn /path/to/image ~/.config/wallpaper`. If you
 log in before running `rivermonad-setup`, rivermonad starts with its
 defaults (`Super+Shift+Enter` opens a terminal) and a notification
@@ -64,7 +66,7 @@ reminds you of the command.
 Every repository has its spec in `packaging/fedora/` (Fedora 43 still has
 river 0.3). For the complete desktop, one script builds the RPMs in order
 (waymobar, bgmonad, hasklets, shotlet, locklet, spacelet, docklet,
-rivernify, rivermonad and rivermonad-dotfiles) and installs them, cloning the
+rivernify, themelet, rivermonad and rivermonad-dotfiles) and installs them, cloning the
 repositories that are not next to the rivermonad checkout:
 
 ```sh

@@ -153,8 +153,32 @@ changes it everywhere in a few seconds:
 ```sh
 theme            # the current accent and the fourteen choices
 theme blue       # switch
-theme pick       # choose in fuzzel (Super+Ctrl+T, or the palette in the bar's side panel)
+theme pick       # choose in fuzzel
 ```
+
+## themelet, the look in a window
+
+[themelet](https://github.com/prietus/themelet) is a window for the accent
+(it runs `theme`) and for the look of the windows: shadows and animations,
+and on river-fx the corner radius, the opacity and the dimming of the
+windows without focus, the blur, the glow of the focused window and how
+solid the bar, the widgets and the notifications are. `Super+Ctrl+T` in the
+dotfiles, or the palette of the bar's side panel.
+
+It keeps nothing: the values are lines of `rivermonad.hs`,
+
+```haskell
+cornerRadius :: Int
+cornerRadius = 12
+```
+
+(`inactiveOpacity`, `windowBlur`, `inactiveDim`, `focusGlow`,
+`windowShadows`, `windowAnimations`), which the configuration uses in
+`effects`, `shadows` and `animations`. themelet shows a control for each
+line it finds and rewrites only those lines. While you move a control
+rivermonad shows the value at once ([`SetEffects`](ipc.md)); **Save** writes
+the lines, recompiles and restarts. On plain river the controls that need
+river-fx are not shown.
 
 It rewrites the line `accent = "#cba6f7"` of `rivermonad.hs` and
 `waymobar.hs` and recompiles and restarts both, sets `"accent"` in the

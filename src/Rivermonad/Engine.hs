@@ -743,6 +743,15 @@ slideOut start w = do
       pure True
     _ -> pure False
 
+orElse :: Maybe a -> Maybe a -> Maybe a
+orElse (Just a) _ = Just a
+orElse Nothing b = b
+
+-- | The colour of a glow is not part of what 'sendFx' compares: after the
+-- effects changed, send them all again.
+forgetFxSent :: X ()
+forgetFxSent = modify $ \s -> s { windowInfo = M.map (\i -> i { wiFxSent = Nothing }) (windowInfo s) }
+
 -- | Tell river-fx how to draw a window, if it changed: its opacity (the
 -- configured one, times how far a fade has got), its corner radius and the
 -- blur behind it. Nothing on plain river.
@@ -756,7 +765,8 @@ sendFx w = do
     ma <- gets (M.lookup w . anims)
     own <- gets (\s -> M.lookup w (windowInfo s) >>= wiOpacity)
     now <- io getMonotonicTime
-    let ec = effects cfg
+    live <- gets liveFx
+    let (ec, shadowCfg) = effectiveEffects live cfg
         byFocus = maybe 1 (\e -> if Just w == focused then fxActiveOpacity e else fxInactiveOpacity e) ec
         eased a ac = let t = animProgress ac now a in 1 - (1 - t) ^ (3 :: Int)
         factor = case (ma, animations cfg) of
@@ -768,7 +778,7 @@ sendFx w = do
         word x = round (max 0 (min 1 x) * 4294967295) :: Word32
     gl <- asks globals
     let v2 = gFxVersion gl >= 2
-    hasShadow <- if v2 then maybe (pure False) (`shadowWanted` w) (shadows cfg) else pure False
+    hasShadow <- if v2 then maybe (pure False) (`shadowWanted` w) shadowCfg else pure False
     let glow = ec >>= fxFocusedShadowColor
         shadow = if hasShadow then Just (Just w == focused && isJust glow) else Nothing
         dim = if isFs || Just w == focused then 0 else maybe 0 fxInactiveDim ec
@@ -786,7 +796,7 @@ sendFx w = do
         when (r /= sr || new) (riverFxV1SetCornerRadius c fxo w (fi r))
         when (b /= sb || new) (riverFxV1SetBlur c fxo w b)
         when (v5 && dm /= sdm) (riverFxV1SetDim c fxo w dm)
-        when (sh /= ssh) $ case (shadows cfg, sh) of
+        when (sh /= ssh) $ case (shadowCfg, sh) of
           (Just sc0, Just lit) -> do
             -- premultiplied, like border colours
             let sc = if lit then sc0 { shadowColor = fromMaybe (shadowColor sc0) glow } else sc0
@@ -1065,6 +1075,18 @@ runIPCAction a = case a of
   IPCCloseWindow c -> matchingWindows c >>= mapM_ killWindow
   IPCMoveWindow c t -> matchingWindows c >>= mapM_ (\w -> windows (W.shiftWin t w))
   IPCSpawn cmd -> spawn cmd
+  -- what is not said keeps the value it had; every window is drawn again
+  -- with the new effects in the render sequence that follows
+  IPCSetEffects l -> do
+    modify $ \s -> let o = liveFx s in s { liveFx = LiveEffects
+      { liveCornerRadius = liveCornerRadius l `orElse` liveCornerRadius o
+      , liveInactiveOpacity = liveInactiveOpacity l `orElse` liveInactiveOpacity o
+      , liveBlur = liveBlur l `orElse` liveBlur o
+      , liveInactiveDim = liveInactiveDim l `orElse` liveInactiveDim o
+      , liveGlow = liveGlow l `orElse` liveGlow o
+      , liveShadows = liveShadows l `orElse` liveShadows o } }
+    forgetFxSent
+  IPCResetEffects -> modify (\s -> s { liveFx = noLiveEffects }) >> forgetFxSent
   IPCRun n -> do
     acts <- asks (ipcActions . config)
     case lookup n acts of
@@ -1095,6 +1117,9 @@ publishState = do
   ws <- gets windowset
   infos <- gets windowInfo
   urg <- gets urgent
+  gl <- asks globals
+  cfgNow <- asks config
+  live <- gets liveFx
   outs <- gets outputs
   tags <- userWorkspaces
   publish <- asks ipcPublish
@@ -1139,7 +1164,21 @@ publishState = do
         , ("focused_output", maybe J.JNull J.str (if have then outName (W.screenDetail (W.current ws)) else Nothing))
         , ("title", maybe J.JNull (J.str . wiTitle) focusedInfo)
         , ("app_id", maybe J.JNull (J.str . wiAppId) focusedInfo)
-        , ("keyboard_layout", maybe J.JNull J.str kbl) ]) ]
+        , ("keyboard_layout", maybe J.JNull J.str kbl)
+        , ("fx", fxJson) ]) ]
+      -- river-fx: the version of river-fx-v1 and the effects in force; null
+      -- on plain river
+      (ecNow, scNow) = effectiveEffects live cfgNow
+      fxJson = case gFx gl of
+        Nothing -> J.JNull
+        Just _ -> J.obj
+          [ ("version", J.JNum (fromIntegral (gFxVersion gl)))
+          , ("corner_radius", J.JNum (fromIntegral (maybe 0 fxCornerRadius ecNow)))
+          , ("inactive_opacity", J.JNum (maybe 1 fxInactiveOpacity ecNow))
+          , ("blur", J.JNum (maybe 0 fxBlur ecNow))
+          , ("inactive_dim", J.JNum (maybe 0 fxInactiveDim ecNow))
+          , ("glow", maybe J.JNull J.str (ecNow >>= fxFocusedShadowColor))
+          , ("shadows", J.JBool (isJust scNow)) ]
   io (publish (J.renderUtf8 state))
   -- The reply to the IPC request "Windows": the windows on screen, topmost
   -- first (fullscreen, then floating, then tiled; the focused one first

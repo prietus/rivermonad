@@ -23,6 +23,7 @@ module Rivermonad.Core
   , TabTheme (..), TabBar (..), TabDeco (..)
   , AnimationConfig (..), Anim (..)
   , EffectsConfig (..), LayerEffects (..), layerEffects, BlurParams (..)
+  , LiveEffects (..), noLiveEffects, effectiveEffects
     -- * The X monad
   , X, XConf (..), XState (..), RationalRectS, runX, io, catchX, userCode, userCodeDef
   , withWindowSet, gets, modify, asks, ask, get, put
@@ -258,7 +259,26 @@ data IPCAction
   | IPCMoveWindow WindowCriteria WorkspaceId  -- ^ every matching window
   | IPCSpawn String                   -- ^ run a shell command
   | IPCRun String                     -- ^ an action of 'ipcActions'
+  | IPCSetEffects LiveEffects         -- ^ change some effects of river-fx while running
+  | IPCResetEffects                   -- ^ back to the effects of the configuration
   deriving (Show, Eq)
+
+-- | Effects of river-fx changed while running, over IPC
+-- (@{"Action":{"SetEffects":{...}}}@), on top of 'effects' and 'shadows' of
+-- the configuration: for a settings program to show what a value looks
+-- like before writing it to the configuration. Nothing = as configured.
+-- They last until rivermonad restarts.
+data LiveEffects = LiveEffects
+  { liveCornerRadius    :: !(Maybe Int)
+  , liveInactiveOpacity :: !(Maybe Double)
+  , liveBlur            :: !(Maybe Double)
+  , liveInactiveDim     :: !(Maybe Double)
+  , liveGlow            :: !(Maybe (Maybe String))  -- ^ 'fxFocusedShadowColor'; Just Nothing = no glow
+  , liveShadows         :: !(Maybe Bool)            -- ^ shadows at all (those of the configuration, or the default ones)
+  } deriving (Show, Eq)
+
+noLiveEffects :: LiveEffects
+noLiveEffects = LiveEffects Nothing Nothing Nothing Nothing Nothing Nothing
 
 -- | Which windows an IPC request is about: every field given must match.
 data WindowCriteria = WindowCriteria
@@ -381,6 +401,25 @@ data LayerEffects = LayerEffects
     -- ^ milliseconds it takes to fade in when it appears and out when it
     -- goes away (0: at once). For launchers, notifications and the like
   }
+
+-- | The effects and the shadows in force: those of the configuration with
+-- what was changed over IPC.
+effectiveEffects :: LiveEffects -> XConfig -> (Maybe EffectsConfig, Maybe ShadowConfig)
+effectiveEffects l cfg = (ec, sc)
+  where
+    changed = l { liveShadows = Nothing } /= noLiveEffects
+    ec | changed = Just (apply (maybe def id (effects cfg)))
+       | otherwise = effects cfg
+    apply e = e
+      { fxCornerRadius = maybe (fxCornerRadius e) id (liveCornerRadius l)
+      , fxInactiveOpacity = maybe (fxInactiveOpacity e) id (liveInactiveOpacity l)
+      , fxBlur = maybe (fxBlur e) id (liveBlur l)
+      , fxInactiveDim = maybe (fxInactiveDim e) id (liveInactiveDim l)
+      , fxFocusedShadowColor = maybe (fxFocusedShadowColor e) id (liveGlow l) }
+    sc = case liveShadows l of
+      Nothing -> shadows cfg
+      Just False -> Nothing
+      Just True -> Just (maybe def id (shadows cfg))
 
 -- | No effects for a namespace: set the ones wanted with record syntax.
 layerEffects :: String -> LayerEffects
@@ -593,6 +632,7 @@ data XState = XState
   , needsCenter     :: !(S.Set Window)  -- ^ floats to center once their size is known
   , atTextCursor    :: !(S.Set Window)  -- ^ of those, the ones to put next to the text cursor instead
   , textCursor      :: !(Maybe Rectangle) -- ^ where text is being typed, if known (river-fx-v1 >= 6)
+  , liveFx          :: !LiveEffects     -- ^ effects changed over IPC, until the next restart
   , urgent          :: !(S.Set Window)  -- ^ windows that want attention: they rang the bell or asked to
                                         --   be activated (river-fx-v1 >= 7); until they get the focus
   , shownWindows    :: !(S.Set Window)  -- ^ on screen after the last layout (not hidden by it)

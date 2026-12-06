@@ -128,7 +128,7 @@ mySidePanel = defaultSidePanel
   { panelRowHeight = 42   -- square buttons
   , panelAttached = True  -- a tab that grows out of the edge
   , panelWidgets =
-      [ button "palette" "Accent colour" $ spawnOnClick "theme pick" . text
+      [ button "palette" "Appearance" $ spawnOnClick "themelet" . text
       , button "toolbar" "Rebuild waymobar" $
           onClick (\c -> when (clickButton c == LeftButton) restartWaymobar) . text
       , button "grid_view" "Rebuild rivermonad" $

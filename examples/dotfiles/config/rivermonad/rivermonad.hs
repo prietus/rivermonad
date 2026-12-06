@@ -71,6 +71,38 @@ myProjects = []
 accent :: String
 accent = "#cba6f7"
 
+-- The look of the windows. `themelet` (Super+Ctrl+T, or the palette of the
+-- side panel) shows a control for each of these lines and rewrites them:
+-- keep each on a line of its own, with a plain value.
+
+-- | Rounded corners of the windows, in pixels (river-fx).
+cornerRadius :: Int
+cornerRadius = 12
+
+-- | How solid the windows without focus are, 0..1 (river-fx).
+inactiveOpacity :: Double
+inactiveOpacity = 0.92
+
+-- | Blur what shows through translucent windows, 0..1 (river-fx).
+windowBlur :: Double
+windowBlur = 1
+
+-- | Darken the windows without focus, 0..1 (river-fx).
+inactiveDim :: Double
+inactiveDim = 0
+
+-- | The shadow of the focused window in the accent colour: a glow (river-fx).
+focusGlow :: Bool
+focusGlow = True
+
+-- | Drop shadows under floating windows.
+windowShadows :: Bool
+windowShadows = True
+
+-- | Windows slide to their place and workspaces slide in and out.
+windowAnimations :: Bool
+windowAnimations = True
+
 myConfig :: XConfig
 myConfig = def
   { terminal           = "foot"
@@ -84,18 +116,21 @@ myConfig = def
     -- windows slide to their place and workspaces slide in and out
     -- (on river-fx a window that closes also shrinks a little, and one
     -- that changes size cross-fades)
-  , animations         = Just def { animDuration = 200, animCloseScale = 0.9, animResizeFade = True }
+  , animations         = if windowAnimations
+                           then Just def { animDuration = 200, animCloseScale = 0.9, animResizeFade = True }
+                           else Nothing
     -- rounded corners, slightly translucent inactive windows and blur.
     -- Only on river-fx (https://github.com/prietus/river-fx); on plain
     -- river they do nothing
   , effects            = Just def
-      { fxCornerRadius = 12, fxInactiveOpacity = 0.92, fxBlur = 1
+      { fxCornerRadius = cornerRadius, fxInactiveOpacity = inactiveOpacity, fxBlur = windowBlur
+      , fxInactiveDim = inactiveDim
         -- frosted glass: a little grain and more colour through the blur
       , fxBlurParams = Just def { bpNoise = 0.03, bpSaturation = 1.3 }
         -- windows with an opacity of their own, focused or not
       , fxOpacityRules = [ (appId =? "mpv", 1) ]
         -- the focused window's shadow in the accent colour: a glow
-      , fxFocusedShadowColor = Just accent
+      , fxFocusedShadowColor = if focusGlow then Just accent else Nothing
         -- effects for layer surfaces, by namespace. Glass: blur behind the
         -- hasklets cards ("opacity" in its config.json) and a shadow under
         -- them; the radius is that of the cards, 16 x the scale of hasklets.
@@ -121,7 +156,7 @@ myConfig = def
     -- US keys plus Spanish with AltGr (the right Option key on a Mac):
     -- AltGr+n = ñ, AltGr+' then a vowel = á é í ó ú, AltGr+? = ¿, AltGr+1 = ¡
   , input              = def { keyboard = def { kbLayout = "us", kbVariant = "altgr-intl" } }
-  , shadows            = Just def          -- drop shadows under floating windows
+  , shadows            = if windowShadows then Just def else Nothing
   , startupHook        = do
       spawnOnce "waymobar"
       -- notifications and the notification centre
@@ -195,6 +230,7 @@ myManageHook = insertPosition Below Newer <> namedScratchpadManageHook scratchpa
   , isFixedSize                              -?> doCenterFloat   -- min size = max size
   , appId =? "xdg-desktop-portal-gtk"        -?> doCenterFloat   -- open/save dialogs (snaps, portals)
   , appId =? "pavucontrol"                   -?> doCenterFloat
+  , appId =? "themelet"                      -?> doCenterFloat
   , appId =? "polkit-gnome-authentication-agent-1" -?> doCenterFloat   -- password prompts
   , appId =? "dev.hasklets.Settings"         -?> doCenterFloat   -- hasklets --config
   , title =? "Picture-in-Picture"            -?> doFloat
@@ -264,7 +300,7 @@ myKeys =
   , ("M-c",         "Clipboard history (fuzzel)",           spawn clipboardMenu)
   , ("M-C-c",       "Clear the clipboard history",          spawn "cliphist wipe && notify-send -a Clipboard 'Clipboard history cleared'")
   , ("M-S-n",       "Night light off / on",                 spawn "pkill -USR1 -x gammastep")
-  , ("M-C-t",       "Accent colour of the desktop (theme)", spawn "theme pick")
+  , ("M-C-t",       "Accent colour and look of the desktop (themelet)", spawn "themelet")
   ] ++ concat
     -- screenshots (~/Pictures/Screenshots + clipboard), see ~/.local/bin/shot.
     -- Print Screen through macOS/UTM (Fn+P on a Drop ALT) arrives as F13,

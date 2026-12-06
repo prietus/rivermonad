@@ -122,8 +122,15 @@ Everything is Catppuccin Mocha with one accent colour, mauve to begin with.
 `theme <accent>` changes it everywhere in a few seconds; `theme` alone lists
 the fourteen (`rosewater` `flamingo` `pink` `mauve` `red` `maroon` `peach`
 `yellow` `green` `teal` `sky` `sapphire` `blue` `lavender`) and `theme pick`
-offers them in fuzzel: `Super+Ctrl+T`, or the palette in the bar's side
-panel.
+offers them in fuzzel.
+
+[themelet](https://github.com/prietus/themelet) is a window for it
+(`Super+Ctrl+T`, or the palette in the bar's side panel) and for the look of
+the windows: shadows, animations, and on river-fx the corner radius, the
+opacity of the windows without focus, the blur, the glow and the glass of
+the bar, the widgets and the notifications. Each is a line at the top of
+`rivermonad.hs` (`cornerRadius = 12`...), which themelet rewrites when you
+save; while you move a control rivermonad shows the value at once.
 
 | What | How it follows |
 |---|---|
@@ -166,7 +173,7 @@ rivermonad's defaults. The main ones:
 | `Super+I` | emoji picker |
 | `Super+C`, `Super+Ctrl+C` | clipboard history in fuzzel (the entry picked is copied again), clear it |
 | `Super+Shift+N` | night light off / on |
-| `Super+Ctrl+T` | accent colour of the whole desktop, with its wallpaper (`theme pick`) |
+| `Super+Ctrl+T` | accent colour and look of the desktop (themelet) |
 | `Super+J` / `Super+K`, `Super+Enter` | focus next / previous, swap with master |
 | `Super+Ctrl+arrows`, `Super+Ctrl+Shift+arrows` | focus / swap with the window beside it on screen |
 | `Alt+Tab`, `Super+Ctrl+W` | previous window anywhere, every window by recent use |

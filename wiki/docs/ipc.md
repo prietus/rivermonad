@@ -52,6 +52,7 @@ the state changes (and the current state at once):
 | `focused_output` | the focused output's connector name |
 | `title`, `app_id` | of the focused window, or `null` |
 | `keyboard_layout` | the active xkb layout's name |
+| `fx` | `null` on plain river; on [river-fx](https://github.com/prietus/river-fx) the `version` of river-fx-v1 and the effects in force: `corner_radius`, `inactive_opacity`, `blur`, `inactive_dim`, `glow` (a colour or `null`), `shadows` |
 | `windows[]` | every window, workspace by workspace in stack order: `id`, `app_id`, `title`, `workspace`, `focused`, `floating`, `urgent`, `hidden` (minimised or a waiting scratchpad); for task bars |
 
 ### `{"Action": A}`
@@ -96,6 +97,8 @@ identifier, as in the `"Windows"` reply); all the ones given must match.
 |---|---|
 | `{"Spawn":"foot"}` | run a shell command |
 | `{"Run":"M-g"}` | run an action of the configuration by name (see below) |
+| `{"SetEffects":{"corner_radius":16,"blur":0.5}}` | change effects of river-fx while running, on top of the configuration: any of `corner_radius`, `inactive_opacity`, `blur`, `inactive_dim`, `glow` (`"#rrggbb"`, or `false` for none) and `shadows` (`true`/`false`). They last until rivermonad restarts: for a settings program to show a value before writing it to the configuration, as [themelet](desktop.md) does |
+| `"ResetEffects"` | back to the effects of the configuration |
 | `"NextKeyboardLayout"` | |
 | `"Restart"` | restart rivermonad (as `rivermonad --restart`) |
 | `"Logout"` | close every window gracefully, then end the session ([logging out](configuration.md#logging-out)) |

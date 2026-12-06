@@ -41,7 +41,7 @@ import System.Exit (exitFailure)
 import System.FilePath ((</>))
 import System.IO (hFlush, hPutStrLn, stderr, stdout)
 
-import Rivermonad.Core (IPCAction (..), Input (..), WindowCriteria (..))
+import Rivermonad.Core (IPCAction (..), Input (..), WindowCriteria (..), LiveEffects (..))
 import qualified Rivermonad.JSON as J
 
 data IPCServer = IPCServer
@@ -154,7 +154,32 @@ parseAction v = case v of
         (`IPCMoveWindow` t) <$> criteria (J.JObj (filter ((/= "workspace") . fst) fs))
   J.JObj [("Spawn", J.JStr cmd)] -> Just (IPCSpawn cmd)
   J.JObj [("Run", J.JStr n)] -> Just (IPCRun n)
+  J.JObj [("SetEffects", J.JObj fs)] -> Just (IPCSetEffects (liveEffects fs))
+  J.JStr "ResetEffects" -> Just IPCResetEffects
   _ -> Nothing
+
+-- | @{"corner_radius":12,"inactive_opacity":0.9,"blur":1,"inactive_dim":0,
+-- "glow":"#89b4fa","shadows":true}@: any of them; @"glow":false@ for none.
+liveEffects :: [(String, J.JValue)] -> LiveEffects
+liveEffects fs = LiveEffects
+  { liveCornerRadius = round <$> num "corner_radius"
+  , liveInactiveOpacity = unit <$> num "inactive_opacity"
+  , liveBlur = unit <$> num "blur"
+  , liveInactiveDim = unit <$> num "inactive_dim"
+  , liveGlow = case lookup "glow" fs of
+      Just (J.JStr c) -> Just (Just c)
+      Just (J.JBool False) -> Just Nothing
+      Just J.JNull -> Just Nothing
+      _ -> Nothing
+  , liveShadows = case lookup "shadows" fs of
+      Just (J.JBool b) -> Just b
+      _ -> Nothing
+  }
+  where
+    num k = case lookup k fs of
+      Just (J.JNum n) -> Just (n :: Double)
+      _ -> Nothing
+    unit = max 0 . min 1
 
 -- | @{"app_id":"foot","title":"vim","id":"..."}@: at least one of them.
 criteria :: J.JValue -> Maybe WindowCriteria
