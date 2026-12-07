@@ -5,6 +5,7 @@
 | Arch Linux | [`arch/PKGBUILD`](arch/PKGBUILD) | river ≥ 0.4 (`extra/river` is 0.5) |
 | Fedora ≥ 44 | [`fedora/rivermonad.spec`](fedora/rivermonad.spec) | river ≥ 0.4 (Fedora 43 still has 0.3) |
 | Ubuntu ≥ 26.10 | [`ubuntu/build-desktop.sh`](ubuntu/build-desktop.sh) | builds river too: Ubuntu has none |
+| Debian ≥ 13 | [`debian/build-desktop.sh`](debian/build-desktop.sh) (the same script) | builds river too, and the wlroots it needs |
 
 Like xmonad, rivermonad compiles `~/.config/rivermonad/rivermonad.hs` with
 ghc at run time, so the packages install the Haskell library too and
@@ -111,10 +112,12 @@ sudo dnf install ~/rpmbuild/RPMS/*/{,ghc-}rivermonad{,-devel}-0.9.0-*.rpm
 The specs build in [COPR](https://copr.fedorainfracloud.org/) too (luna's
 needs its vendored crates uploaded as a source).
 
-## Ubuntu
+## Ubuntu and Debian
 
 The whole desktop, as on Fedora: one script builds a `.deb` of every
-repository and installs them with apt.
+repository and installs them with apt. It is the same script for both
+(`packaging/debian/build-desktop.sh` is a link to it): it looks at what
+the distribution has and builds what is missing.
 
 ```sh
 packaging/ubuntu/build-desktop.sh             # see the options below
@@ -147,8 +150,23 @@ wlroots call its own: the two get mixed and river-fx crashes at the first
 blur. So the package has a wlroots and a SceneFX of its own in
 `/usr/lib/river-fx`, which nothing else uses.
 
+Debian 13 is older, and the script makes up for it:
+
+* its wlroots is 0.18 and river needs 0.20, so river has its own wlroots
+  there too (in `/usr/lib/river`, or `/usr/lib/river-fx`), with the
+  libraries wlroots needs newer than Debian's: wayland, wayland-protocols,
+  libdrm, pixman and xkbcommon. Only river is linked with them;
+* `grim` 1.5 is built (Debian has 1.4, without the `grim -T` the overview
+  of workspaces takes its thumbnails with);
+* the dotfiles are adapted to what Debian has: MATE's polkit agent (GNOME's
+  is gone), JetBrains Mono in the terminal, `firefox-esr`, the colour
+  sections of foot 1.21, and the older binding of gtk4-layer-shell in
+  hasklets.
+
 There is no Debian source package: the versions are those of the
-PKGBUILDs, and `apt remove` takes any of them away.
+PKGBUILDs, and `apt remove` takes any of them away. Running the script
+again rebuilds and reinstalls everything; what it downloads for river is
+kept in `~/debbuild`.
 
 ## A new release
 
