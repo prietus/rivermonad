@@ -105,6 +105,21 @@ comes with its own either way, and grim 1.5 is built too. The
 packages are left in `~/debbuild/debs`; `apt remove` takes any of them
 away. See [packaging/README.md](https://github.com/prietus/rivermonad/blob/main/packaging/README.md#ubuntu-and-debian).
 
+## Gentoo
+
+`packaging/gentoo` is an ebuild repository with the whole desktop; a
+script registers it, enables GURU (river is there), accepts the testing
+keywords it needs and emerges everything:
+
+```sh
+git clone https://github.com/prietus/rivermonad
+rivermonad/packaging/gentoo/build-desktop.sh   # --river-fx: river-fx instead of river
+rivermonad-setup                               # as your user, like on Arch
+```
+
+GHC is built from source the first time. See
+[packaging/README.md](https://github.com/prietus/rivermonad/blob/main/packaging/README.md#gentoo).
+
 ## From source
 
 ```sh

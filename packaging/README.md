@@ -6,6 +6,7 @@
 | Fedora ≥ 44 | [`fedora/rivermonad.spec`](fedora/rivermonad.spec) | river ≥ 0.4 (Fedora 43 still has 0.3) |
 | Ubuntu ≥ 26.10 | [`ubuntu/build-desktop.sh`](ubuntu/build-desktop.sh) | builds river too: Ubuntu has none |
 | Debian ≥ 13 | [`debian/build-desktop.sh`](debian/build-desktop.sh) (the same script) | builds river too, and the wlroots it needs |
+| Gentoo | [`gentoo/`](gentoo/), an ebuild repository | GURU, for river and SceneFX |
 
 Like xmonad, rivermonad compiles `~/.config/rivermonad/rivermonad.hs` with
 ghc at run time, so the packages install the Haskell library too and
@@ -167,6 +168,41 @@ There is no Debian source package: the versions are those of the
 PKGBUILDs, and `apt remove` takes any of them away. Running the script
 again rebuilds and reinstalls everything; what it downloads for river is
 kept in `~/debbuild`.
+
+## Gentoo
+
+`packaging/gentoo` is an ebuild repository (an overlay) with every program
+of the desktop, and a script that sets Portage up and emerges it:
+
+```sh
+packaging/gentoo/build-desktop.sh             # --river-fx: river-fx in place of river
+rivermonad-setup                              # as your user: copies the dotfiles to ~/.config
+```
+
+The script registers the overlay where the checkout is
+(`/etc/portage/repos.conf/rivermonad.conf`), enables
+[GURU](https://wiki.gentoo.org/wiki/Project:GURU) (river, SceneFX, fuzzel,
+cliphist, wtype and the Inter font are there), writes the testing keywords
+and the USE flags the desktop needs to `package.accept_keywords/rivermonad`
+and `package.use/rivermonad`, and runs
+`emerge gui-wm/rivermonad-dotfiles`. `--pretend` only shows what would be
+installed. By hand it is the same: those files, then `emerge`.
+
+| Ebuild | |
+|---|---|
+| `gui-wm/rivermonad`, `gui-apps/waymobar`, `gui-apps/bgmonad` | with `haskell-cabal.eclass`: the library is registered in GHC's package database, so plain ghc compiles your configuration |
+| `gui-wm/river-fx` | blocks `gui-wm/river` (GURU's); rivermonad takes either |
+| `gui-apps/hasklets` | the GTK 4 bindings of Haskell are not in ::gentoo: cabal takes them from Hackage, so the ebuild has `RESTRICT=network-sandbox` |
+| `gui-apps/{shotlet,locklet,spacelet,docklet,rivernify,themelet}` | `python-single-r1` |
+| `media-fonts/material-symbols-rounded` | the icons of the bar |
+| `gui-wm/rivermonad-dotfiles` | depends on all of them |
+
+GHC is testing on arm64 and amd64 and Portage builds it from source: an
+hour or two the first time. zig is installed as `dev-lang/zig-bin` unless
+there is one already.
+
+A new release there: copy the ebuild to its new version and run
+`ebuild <file> manifest` (the `Manifest` files are in git).
 
 ## A new release
 

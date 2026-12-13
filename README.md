@@ -236,12 +236,13 @@ shows each value as you move its control.
 
 ## Installation
 
-Arch Linux, Fedora (≥ 44), Ubuntu (≥ 26.10) and Debian (≥ 13): build the package from
+Arch Linux, Fedora (≥ 44), Ubuntu (≥ 26.10), Debian (≥ 13) and Gentoo: build the package from
 [packaging/](packaging/README.md); it installs rivermonad, the library your
 configuration is compiled against and the login-screen session. On Fedora,
 Ubuntu and Debian one script builds and installs the whole desktop
 (`packaging/fedora/build-desktop.sh`, `packaging/ubuntu/build-desktop.sh`,
-which is `packaging/debian/build-desktop.sh` too).
+which is `packaging/debian/build-desktop.sh` too); on Gentoo
+`packaging/gentoo` is an overlay, and its `build-desktop.sh` emerges it all.
 
 ```sh
 cd packaging/arch && makepkg -si                 # Arch
