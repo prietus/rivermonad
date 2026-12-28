@@ -7,7 +7,7 @@
 %{?haskell_setup}
 
 Name:           %{pkg_name}
-Version:        0.9.0
+Version:        0.10.0
 Release:        1%{?dist}
 Summary:        Xmonad-style tiling window manager for the river Wayland compositor
 
@@ -249,6 +249,13 @@ desktop-file-validate %{buildroot}%{_datadir}/wayland-sessions/%{name}.desktop
 
 
 %changelog
+* Mon Dec 28 2026 Carlos Prieto Ortiz <prietus@live.com> - 0.10.0-1
+- Gestures on a touchscreen (touchBindings): swipes with several fingers,
+  from an edge of the screen, pinches; needs river_touch_gestures_v1
+  (river-fx)
+- rivermonad-dotfiles: touch gestures, the brightness keys of a laptop and
+  a kanshi profile for the GPD Pocket 4
+
 * Sun Dec 06 2026 Carlos Prieto Ortiz <prietus@live.com> - 0.9.0-1
 - IPC: the action SetEffects changes the effects of river-fx while running
   (ResetEffects undoes it), and the state says whether the compositor is

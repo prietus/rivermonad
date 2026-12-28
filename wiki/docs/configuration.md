@@ -72,6 +72,7 @@ exec env -u XDG_CACHE_HOME -u XDG_CONFIG_HOME cabal -v0 exec -- \
 | `handleEventHook` | nothing | sees every Wayland event first; return `All False` to skip the default handling |
 | `keys` | [the defaults](keys.md) | a map from `(KeyMask, KeySym)` to an action |
 | `mouseBindings` | move, raise, resize | a map from `(KeyMask, Button)` to an action on the window |
+| `touchBindings` | none | gestures on a touchscreen and their actions, see [Touchscreen](keys.md#touchscreen) |
 | `startupHook` | nothing | runs at start and after every restart; use `spawnOnce` |
 | `logHook` | nothing | runs after every change (focus, layout, workspace) |
 | `focusFollowsMouse` | `True` | |

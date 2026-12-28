@@ -10,6 +10,7 @@ module Rivermonad.Core
   , Rectangle (..)
   , WindowInfo (..), OutputInfo (..), SeatInfo (..), Drag (..), DragKind (..)
   , Globals (..), Input (..), IPCAction (..), WindowCriteria (..), RestartNow (..)
+  , TouchGesture (..), TouchSide (..)
     -- * Layouts
   , LayoutClass (..), Layout (..), readsLayout
   , Message, SomeMessage (..), fromMessage
@@ -209,7 +210,21 @@ data SeatInfo = SeatInfo
   , siFocused       :: !(Maybe (Maybe Window)) -- ^ last focus request sent (Nothing = unknown)
   , siLayerSeat     :: !(Maybe ObjectId)
   , siLayerFocus    :: !Bool                -- ^ a layer surface (launcher, bar) has focus
+  , siTouchSeat     :: !(Maybe ObjectId)    -- ^ river_touch_gestures_seat_v1
+  , siGestures      :: ![(ObjectId, TouchGesture)] -- ^ the gestures of 'touchBindings'
   } deriving (Show)
+
+-- | A gesture on a touchscreen, for 'touchBindings'. The number is how
+-- many fingers it takes.
+data TouchGesture
+  = TouchSwipe !Int !TouchSide  -- ^ the fingers move up, down, left or right
+  | TouchEdge !Int !TouchSide   -- ^ they start at that edge of the screen and move away from it
+  | TouchPinchIn !Int           -- ^ they come together (two fingers or more)
+  | TouchPinchOut !Int          -- ^ they move apart
+  deriving (Show, Eq, Ord)
+
+data TouchSide = TouchUp | TouchDown | TouchLeft | TouchRight
+  deriving (Show, Eq, Ord, Enum, Bounded)
 
 data Globals = Globals
   { gRegistry   :: !ObjectId
@@ -224,6 +239,7 @@ data Globals = Globals
   , gShm          :: !(Maybe ObjectId)  -- ^ wl_shm (their buffers)
   , gFx         :: !(Maybe ObjectId)  -- ^ river_fx_v1: only on river-fx (river drawn with SceneFX)
   , gFxVersion  :: !Int               -- ^ version of river_fx_v1 bound (2: shadows, close fade)
+  , gTouch      :: !(Maybe ObjectId)  -- ^ river_touch_gestures_v1
   }
 
 -- | Thrown to unwind the main loop so the new binary can be exec'd.
@@ -315,6 +331,9 @@ data XConfig = XConfig
   , handleEventHook    :: !(Event -> X All)   -- ^ return @All False@ to skip default handling
   , keys               :: !(XConfig -> M.Map (KeyMask, KeySym) (X ()))
   , mouseBindings      :: !(XConfig -> M.Map (KeyMask, Button) (Window -> X ()))
+  , touchBindings      :: ![(TouchGesture, X ())]
+    -- ^ gestures on a touchscreen; of two that fit the same touch, the
+    --   first in the list wins
   , startupHook        :: !(X ())
   , logHook            :: !(X ())
   , focusFollowsMouse  :: !Bool
@@ -624,6 +643,7 @@ data XState = XState
   , seats           :: !(M.Map ObjectId SeatInfo)
   , keyActions      :: !(M.Map ObjectId (X ()))
   , pointerActions  :: !(M.Map ObjectId (ObjectId, Window -> X ())) -- ^ binding -> (seat, action)
+  , touchActions    :: !(M.Map ObjectId (X ()))  -- ^ river_touch_gesture_v1 -> action
   , pending         :: ![X ()]          -- ^ actions for the next manage sequence (newest first)
   , newWindows      :: ![Window]        -- ^ windows awaiting the manage hook (newest first)
   , outputsDirty    :: !Bool

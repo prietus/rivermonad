@@ -42,6 +42,7 @@ defaultConfig = XConfig
   , handleEventHook = const (pure (All True))
   , keys = defaultKeys
   , mouseBindings = defaultMouseBindings
+  , touchBindings = []
   , startupHook = pure ()
   , logHook = pure ()
   , focusFollowsMouse = True

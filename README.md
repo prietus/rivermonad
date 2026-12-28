@@ -42,6 +42,8 @@ the stable `river-window-management-v1` protocol. Because of this split:
   `doFloat`, `doCenterFloat`, `doFullscreen` and friends
 * xmonad's default key bindings (with Super as the modifier), mouse move and
   resize of floating windows, focus follows mouse
+* gestures on a touchscreen (`touchBindings`): swipes with several fingers,
+  from an edge, pinches
 * compositor-drawn borders, client fullscreen requests and `mod-f`
 * keyboard, key repeat, touchpad and mouse settings in the config file
   (river's input protocols): xkb layouts/variants/options compiled with

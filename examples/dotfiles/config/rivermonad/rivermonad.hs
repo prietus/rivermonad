@@ -156,6 +156,15 @@ myConfig = def
     -- US keys plus Spanish with AltGr (the right Option key on a Mac):
     -- AltGr+n = ñ, AltGr+' then a vowel = á é í ó ú, AltGr+? = ¿, AltGr+1 = ¡
   , input              = def { keyboard = def { kbLayout = "us", kbVariant = "altgr-intl" } }
+    -- a touchscreen, if there is one: gestures and what they do
+  , touchBindings      =
+      [ (TouchSwipe 3 TouchLeft,  nextWS)                    -- three fingers to the left
+      , (TouchSwipe 3 TouchRight, prevWS)
+      , (TouchSwipe 3 TouchUp,    spawn "spacelet")          -- the overview of the workspaces
+      , (TouchSwipe 3 TouchDown,  withFocused minimizeWindow)
+      , (TouchEdge 1 TouchRight,  spawn "rivernify open")    -- the notification centre
+      , (TouchPinchIn 4,          kill)
+      ]
   , shadows            = if windowShadows then Just def else Nothing
   , startupHook        = do
       spawnOnce "waymobar"

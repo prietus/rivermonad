@@ -37,6 +37,7 @@ data Event
   | EvRiverLibinputDeviceV1 !ObjectId !RiverLibinputDeviceV1Event
   | EvRiverLibinputResultV1 !ObjectId !RiverLibinputResultV1Event
   | EvRiverFxV1 !ObjectId !RiverFxV1Event
+  | EvRiverTouchGestureV1 !ObjectId !RiverTouchGestureV1Event
   deriving (Show)
 
 -- | Find the decoder for an event, given the interface name of the sender.
@@ -67,6 +68,7 @@ decodeEvent "river_libinput_config_v1" o op = fmap (\(e, ns) -> (EvRiverLibinput
 decodeEvent "river_libinput_device_v1" o op = fmap (\(e, ns) -> (EvRiverLibinputDeviceV1 o e, ns)) <$> decodeRiverLibinputDeviceV1Event op
 decodeEvent "river_libinput_result_v1" o op = fmap (\(e, ns) -> (EvRiverLibinputResultV1 o e, ns)) <$> decodeRiverLibinputResultV1Event op
 decodeEvent "river_fx_v1" o op = fmap (\(e, ns) -> (EvRiverFxV1 o e, ns)) <$> decodeRiverFxV1Event op
+decodeEvent "river_touch_gesture_v1" o op = fmap (\(e, ns) -> (EvRiverTouchGestureV1 o e, ns)) <$> decodeRiverTouchGestureV1Event op
 decodeEvent _ _ _ = Nothing
 
 -- * wl_display (version 1)
@@ -2224,4 +2226,141 @@ riverFxV1SetLayerFade c self a0 a1 = sendRequest c self 11 (putString a0 <> putU
 -- | river_fx_v1.set_popup_blur (opcode 12)
 riverFxV1SetPopupBlur :: Conn -> ObjectId -> Word32 -> Word32 -> IO ()
 riverFxV1SetPopupBlur c self a0 a1 = sendRequest c self 12 (putUint a0 <> putUint a1)
+
+-- * river_touch_gestures_v1 (version 1)
+
+riverTouchGesturesV1Interface :: ByteString
+riverTouchGesturesV1Interface = "river_touch_gestures_v1"
+
+riverTouchGesturesV1Version :: Word32
+riverTouchGesturesV1Version = 1
+
+riverTouchGesturesV1ErrorObjectAlreadyCreated :: Word32
+riverTouchGesturesV1ErrorObjectAlreadyCreated = 0
+
+-- | river_touch_gestures_v1.destroy (opcode 0)
+riverTouchGesturesV1Destroy :: Conn -> ObjectId -> IO ()
+riverTouchGesturesV1Destroy c self = do
+  sendRequest c self 0 (mempty)
+  forgetObject c self
+
+-- | river_touch_gestures_v1.get_seat (opcode 1)
+riverTouchGesturesV1GetSeat :: Conn -> ObjectId -> ObjectId -> IO ObjectId
+riverTouchGesturesV1GetSeat c self a1 = do
+  newObj <- newObject c "river_touch_gestures_seat_v1"
+  sendRequest c self 1 (putObj newObj <> putObj a1)
+  pure newObj
+
+-- * river_touch_gestures_seat_v1 (version 1)
+
+riverTouchGesturesSeatV1Interface :: ByteString
+riverTouchGesturesSeatV1Interface = "river_touch_gestures_seat_v1"
+
+riverTouchGesturesSeatV1Version :: Word32
+riverTouchGesturesSeatV1Version = 1
+
+riverTouchGesturesSeatV1ErrorInvalidFingerCount :: Word32
+riverTouchGesturesSeatV1ErrorInvalidFingerCount = 0
+
+-- | river_touch_gestures_seat_v1.destroy (opcode 0)
+riverTouchGesturesSeatV1Destroy :: Conn -> ObjectId -> IO ()
+riverTouchGesturesSeatV1Destroy c self = do
+  sendRequest c self 0 (mempty)
+  forgetObject c self
+
+-- | river_touch_gestures_seat_v1.set_arbitration_timeout (opcode 1)
+riverTouchGesturesSeatV1SetArbitrationTimeout :: Conn -> ObjectId -> Word32 -> IO ()
+riverTouchGesturesSeatV1SetArbitrationTimeout c self a0 = sendRequest c self 1 (putUint a0)
+
+-- | river_touch_gestures_seat_v1.get_gesture (opcode 2)
+riverTouchGesturesSeatV1GetGesture :: Conn -> ObjectId -> Word32 -> IO ObjectId
+riverTouchGesturesSeatV1GetGesture c self a1 = do
+  newObj <- newObject c "river_touch_gesture_v1"
+  sendRequest c self 2 (putObj newObj <> putUint a1)
+  pure newObj
+
+-- * river_touch_gesture_v1 (version 1)
+
+riverTouchGestureV1Interface :: ByteString
+riverTouchGestureV1Interface = "river_touch_gesture_v1"
+
+riverTouchGestureV1Version :: Word32
+riverTouchGestureV1Version = 1
+
+riverTouchGestureV1ErrorInvalidDistance :: Word32
+riverTouchGestureV1ErrorInvalidDistance = 0
+riverTouchGestureV1ErrorInvalidDirection :: Word32
+riverTouchGestureV1ErrorInvalidDirection = 1
+riverTouchGestureV1ErrorInvalidEdge :: Word32
+riverTouchGestureV1ErrorInvalidEdge = 2
+
+riverTouchGestureV1DirectionNone :: Word32
+riverTouchGestureV1DirectionNone = 0
+riverTouchGestureV1DirectionUp :: Word32
+riverTouchGestureV1DirectionUp = 1
+riverTouchGestureV1DirectionDown :: Word32
+riverTouchGestureV1DirectionDown = 2
+riverTouchGestureV1DirectionLeft :: Word32
+riverTouchGestureV1DirectionLeft = 3
+riverTouchGestureV1DirectionRight :: Word32
+riverTouchGestureV1DirectionRight = 4
+
+riverTouchGestureV1EdgeNone :: Word32
+riverTouchGestureV1EdgeNone = 0
+riverTouchGestureV1EdgeTop :: Word32
+riverTouchGestureV1EdgeTop = 1
+riverTouchGestureV1EdgeBottom :: Word32
+riverTouchGestureV1EdgeBottom = 2
+riverTouchGestureV1EdgeLeft :: Word32
+riverTouchGestureV1EdgeLeft = 3
+riverTouchGestureV1EdgeRight :: Word32
+riverTouchGestureV1EdgeRight = 4
+
+data RiverTouchGestureV1Event
+  = RiverTouchGestureV1Start
+  | RiverTouchGestureV1End
+  | RiverTouchGestureV1Cancel
+  | RiverTouchGestureV1FingerCount !Word32
+  | RiverTouchGestureV1DeltaMotion !Int32 !Int32
+  | RiverTouchGestureV1Scale !Double
+  deriving (Show)
+
+decodeRiverTouchGestureV1Event :: Word16 -> Maybe (Get (RiverTouchGestureV1Event, [(ObjectId, ByteString)]))
+decodeRiverTouchGestureV1Event 0 = Just (pure (RiverTouchGestureV1Start, []))
+decodeRiverTouchGestureV1Event 1 = Just (pure (RiverTouchGestureV1End, []))
+decodeRiverTouchGestureV1Event 2 = Just (pure (RiverTouchGestureV1Cancel, []))
+decodeRiverTouchGestureV1Event 3 = Just (do { a0 <- getUint; pure (RiverTouchGestureV1FingerCount a0, []) })
+decodeRiverTouchGestureV1Event 4 = Just (do { a0 <- getInt; a1 <- getInt; pure (RiverTouchGestureV1DeltaMotion a0 a1, []) })
+decodeRiverTouchGestureV1Event 5 = Just (do { a0 <- getFixed; pure (RiverTouchGestureV1Scale a0, []) })
+decodeRiverTouchGestureV1Event _ = Nothing
+
+-- | river_touch_gesture_v1.destroy (opcode 0)
+riverTouchGestureV1Destroy :: Conn -> ObjectId -> IO ()
+riverTouchGestureV1Destroy c self = do
+  sendRequest c self 0 (mempty)
+  forgetObject c self
+
+-- | river_touch_gesture_v1.enable (opcode 1)
+riverTouchGestureV1Enable :: Conn -> ObjectId -> IO ()
+riverTouchGestureV1Enable c self = sendRequest c self 1 (mempty)
+
+-- | river_touch_gesture_v1.disable (opcode 2)
+riverTouchGestureV1Disable :: Conn -> ObjectId -> IO ()
+riverTouchGestureV1Disable c self = sendRequest c self 2 (mempty)
+
+-- | river_touch_gesture_v1.set_threshold_motion (opcode 3)
+riverTouchGestureV1SetThresholdMotion :: Conn -> ObjectId -> Int32 -> IO ()
+riverTouchGestureV1SetThresholdMotion c self a0 = sendRequest c self 3 (putInt a0)
+
+-- | river_touch_gesture_v1.set_direction (opcode 4)
+riverTouchGestureV1SetDirection :: Conn -> ObjectId -> Word32 -> Int32 -> IO ()
+riverTouchGestureV1SetDirection c self a0 a1 = sendRequest c self 4 (putUint a0 <> putInt a1)
+
+-- | river_touch_gesture_v1.set_threshold_scale (opcode 5)
+riverTouchGestureV1SetThresholdScale :: Conn -> ObjectId -> Double -> Double -> IO ()
+riverTouchGestureV1SetThresholdScale c self a0 a1 = sendRequest c self 5 (putFixed a0 <> putFixed a1)
+
+-- | river_touch_gesture_v1.set_edge (opcode 6)
+riverTouchGestureV1SetEdge :: Conn -> ObjectId -> Word32 -> Int32 -> IO ()
+riverTouchGestureV1SetEdge c self a0 a1 = sendRequest c self 6 (putUint a0 <> putInt a1)
 

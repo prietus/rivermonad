@@ -46,3 +46,35 @@ too, followed by the defaults they have not replaced.
 Focus follows the mouse (`focusFollowsMouse = True`), but only when the
 pointer really moves: windows sliding under a still pointer after a layout
 change do not steal the focus.
+
+## Touchscreen
+
+There are no gestures by default. `touchBindings` is a list of gestures and
+what they do:
+
+```haskell
+main = rivermonad def
+  { touchBindings =
+      [ (TouchSwipe 3 TouchLeft,  nextWS)             -- three fingers to the left
+      , (TouchSwipe 3 TouchRight, prevWS)
+      , (TouchSwipe 3 TouchUp,    spawn "spacelet")
+      , (TouchEdge 1 TouchRight,  spawn "rivernify open")  -- one finger in from the right edge
+      , (TouchPinchIn 4,          kill)
+      ]
+  }
+```
+
+| Gesture | |
+|---|---|
+| `TouchSwipe n side` | `n` fingers move `TouchUp`, `TouchDown`, `TouchLeft` or `TouchRight` |
+| `TouchEdge n side` | `n` fingers start at that edge of the screen and move away from it |
+| `TouchPinchIn n`, `TouchPinchOut n` | `n` fingers (two or more) come together, or move apart |
+
+The action runs once, when the fingers have gone far enough; the windows
+under them do not get that touch. Of two gestures that fit the same touch,
+the first in the list wins. Touches that are no gesture go to the windows
+as usual: taps at once, and a drag after the moment river takes to see that
+it is not a gesture (180 ms).
+
+It needs a river with `river_touch_gestures_v1` (river-fx has it); without
+it the list is ignored.

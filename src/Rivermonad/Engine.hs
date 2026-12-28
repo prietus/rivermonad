@@ -15,7 +15,7 @@ module Rivermonad.Engine
 import Control.Concurrent (forkIO, threadDelay)
 import Control.Concurrent.Chan (writeChan)
 import qualified Control.Exception as E
-import Control.Monad (filterM, forM_, unless, when, void)
+import Control.Monad (filterM, forM, forM_, unless, when, void)
 import qualified Data.ByteString.Char8 as BC
 import Data.Char (digitToInt, isHexDigit)
 import Data.List (elemIndex, isInfixOf, sortOn)
@@ -116,6 +116,12 @@ defaultHandler ev = case ev of
       forM_ pw (queue' . f)
   EvRiverPointerBindingV1 {} -> pure ()
   EvRiverXkbBindingsSeatV1 {} -> pure ()
+  -- A gesture is its beginning: the action runs once, when the fingers
+  -- have gone far enough, and what they do afterwards is not followed.
+  EvRiverTouchGestureV1 t RiverTouchGestureV1Start -> do
+    act <- gets (M.lookup t . touchActions)
+    forM_ act queue'
+  EvRiverTouchGestureV1 {} -> pure ()
   EvRiverLayerShellOutputV1 lo (RiverLayerShellOutputV1NonExclusiveArea x y w h) ->
     modify $ \st -> st
       { outputs = M.map (\oi -> if oiLayerShell oi == Just lo
@@ -331,9 +337,20 @@ setupSeat s = do
   ps <- io $ mapM (\((m, btn), act) -> (\b -> (b, (s, act))) <$> riverSeatV1GetPointerBinding c s btn m)
                   (M.toList (mouseBindings cfg cfg))
   lseat <- io $ mapM (\l -> riverLayerShellV1GetSeat c l s) (gLayerShell g)
+  -- touch gestures: only with a river that has them, and only if some are wanted
+  tseat <- case (gTouch g, touchBindings cfg) of
+    (Just t, _ : _) -> io $ do
+      ts <- riverTouchGesturesV1GetSeat c t s
+      riverTouchGesturesSeatV1SetArbitrationTimeout c ts touchArbitration
+      pure (Just ts)
+    _ -> pure Nothing
+  gs <- io $ forM (maybe [] (const (touchBindings cfg)) tseat) $ \(tg, act) -> do
+    o <- riverTouchGesturesSeatV1GetGesture c (fromMaybe nullObject tseat) (fi (max 1 (touchFingers tg)))
+    pure (o, tg, act)
   modify $ \st -> st
     { keyActions = M.union (M.fromList ks) (keyActions st)
     , pointerActions = M.union (M.fromList ps) (pointerActions st)
+    , touchActions = M.union (M.fromList [ (o, act) | (o, _, act) <- gs ]) (touchActions st)
     , seats = M.insert s SeatInfo
         { siBindings = map fst ks ++ map fst ps
         , siEnabled = False
@@ -343,8 +360,51 @@ setupSeat s = do
         , siFocused = Nothing
         , siLayerSeat = lseat
         , siLayerFocus = False
+        , siTouchSeat = tseat
+        , siGestures = [ (o, tg) | (o, tg, _) <- gs ]
         } (seats st)
     }
+
+-- | How long river waits, from the first finger down, to see whether a
+-- touch is a gesture before it gives it to the window (milliseconds). A
+-- tap is not held back: lifting the finger ends the wait.
+touchArbitration :: Word32
+touchArbitration = 180
+
+touchFingers :: TouchGesture -> Int
+touchFingers g = case g of
+  TouchSwipe n _ -> n
+  TouchEdge n _ -> n
+  TouchPinchIn n -> max 2 n
+  TouchPinchOut n -> max 2 n
+
+-- | Say to river what a gesture takes. Distances are in logical pixels.
+-- Part of a manage sequence.
+configureGesture :: Conn -> ObjectId -> TouchGesture -> IO ()
+configureGesture c o g = case g of
+  TouchSwipe _ d -> riverTouchGestureV1SetDirection c o (dir d) 48
+  TouchEdge _ e -> do
+    riverTouchGestureV1SetEdge c o (edge e) 24
+    riverTouchGestureV1SetDirection c o (dir (away e)) 32
+  -- the scale is 1 while the fingers keep their distance
+  TouchPinchIn _ -> riverTouchGestureV1SetThresholdScale c o 0.75 1000
+  TouchPinchOut _ -> riverTouchGestureV1SetThresholdScale c o 0.001 1.3
+  where
+    dir d = case d of
+      TouchUp -> riverTouchGestureV1DirectionUp
+      TouchDown -> riverTouchGestureV1DirectionDown
+      TouchLeft -> riverTouchGestureV1DirectionLeft
+      TouchRight -> riverTouchGestureV1DirectionRight
+    edge e = case e of
+      TouchUp -> riverTouchGestureV1EdgeTop
+      TouchDown -> riverTouchGestureV1EdgeBottom
+      TouchLeft -> riverTouchGestureV1EdgeLeft
+      TouchRight -> riverTouchGestureV1EdgeRight
+    away e = case e of
+      TouchUp -> TouchDown
+      TouchDown -> TouchUp
+      TouchLeft -> TouchRight
+      TouchRight -> TouchLeft
 
 onSeat :: ObjectId -> RiverSeatV1Event -> X ()
 onSeat s e = case e of
@@ -356,12 +416,16 @@ onSeat s e = case e of
         forM_ (siBindings i) $ \b ->
           if M.member b ka then riverXkbBindingV1Destroy c b else riverPointerBindingV1Destroy c b
         forM_ (siLayerSeat i) (riverLayerShellSeatV1Destroy c)
+        forM_ (siGestures i) (riverTouchGestureV1Destroy c . fst)
+        forM_ (siTouchSeat i) (riverTouchGesturesSeatV1Destroy c)
       riverSeatV1Destroy c s
     let bs = maybe S.empty (S.fromList . siBindings) si
+        gset = maybe S.empty (S.fromList . map fst . siGestures) si
     modify $ \st -> st
       { seats = M.delete s (seats st)
       , keyActions = M.withoutKeys (keyActions st) bs
-      , pointerActions = M.withoutKeys (pointerActions st) bs }
+      , pointerActions = M.withoutKeys (pointerActions st) bs
+      , touchActions = M.withoutKeys (touchActions st) gset }
   RiverSeatV1PointerEnter w -> do
     upd (\i -> i { siPointerWindow = Just w })
     ffm <- asks (focusFollowsMouse . config)
@@ -439,6 +503,7 @@ enableSeats = do
   forM_ (M.toList ss) $ \(s, si) -> unless (siEnabled si) $ do
     io $ forM_ (siBindings si) $ \b ->
       if M.member b ka then riverXkbBindingV1Enable c b else riverPointerBindingV1Enable c b
+    io $ forM_ (siGestures si) $ \(o, tg) -> configureGesture c o tg >> riverTouchGestureV1Enable c o
     when (v >= 2) $ forM_ cur $ \(name, size) ->
       io (riverSeatV1SetXcursorTheme c s (BC.pack name) (fi size))
   modify $ \st -> st { seats = M.map (\si -> si { siEnabled = True }) (seats st) }

@@ -131,6 +131,7 @@ runWM cfg = do
   mcomp <- bindG wlCompositorInterface wlCompositorVersion
   mshm <- bindG wlShmInterface wlShmVersion
   mfx <- bindG riverFxV1Interface riverFxV1Version
+  mtouch <- bindG riverTouchGesturesV1Interface riverTouchGesturesV1Version
   (wm, wmv) <- maybe (die' "river_window_manager_v1 not advertised: is this river >= 0.4?") pure mwm
   (xkb, _) <- maybe (die' "river_xkb_bindings_v1 not advertised") pure mxkb
   flush c
@@ -149,7 +150,8 @@ runWM cfg = do
   let g = Globals { gRegistry = registry, gWm = wm, gWmVersion = fromIntegral wmv, gXkb = xkb, gLayerShell = fst <$> mls
                   , gInputManager = fst <$> mim, gXkbConfig = fst <$> mxc, gLibinput = fst <$> mli
                   , gCompositor = fst <$> mcomp, gShm = fst <$> mshm
-                  , gFx = fst <$> mfx, gFxVersion = maybe 0 (fromIntegral . snd) mfx }
+                  , gFx = fst <$> mfx, gFxVersion = maybe 0 (fromIntegral . snd) mfx
+                  , gTouch = fst <$> mtouch }
       fxWord x = round (max 0 (min 1 x) * 4294967295 :: Double) :: Word32
   -- river-fx: effects of layer surfaces, by namespace
   case (gFx g, effects cfg) of
@@ -182,7 +184,7 @@ runWM cfg = do
               (W.new (layoutHook cfg) (initialWorkspaces (workspaces cfg) (rsExt restored)) [SD nullObject (Rectangle 0 0 0 0)])
       st0 = XState
         { windowset = ws0, windowInfo = M.empty, outputs = M.empty, seats = M.empty
-        , keyActions = M.empty, pointerActions = M.empty, pending = [], newWindows = []
+        , keyActions = M.empty, pointerActions = M.empty, touchActions = M.empty, pending = [], newWindows = []
         , outputsDirty = False, haveScreens = False, fullscreen = S.empty, needsCenter = S.empty, shownWindows = S.empty
         , atTextCursor = S.empty, textCursor = Nothing, urgent = S.empty, liveFx = noLiveEffects
         , anims = M.empty, shownPos = M.empty, shownTags = M.empty, animTick = False
