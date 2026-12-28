@@ -24,6 +24,7 @@ import System.Environment (getArgs, getExecutablePath, lookupEnv)
 import System.Exit (exitFailure, exitSuccess, exitWith, ExitCode (..))
 import System.FilePath ((</>))
 import System.IO (hPutStrLn, hSetBuffering, stdout, stderr, BufferMode (..))
+import System.Process (readProcessWithExitCode)
 import System.Posix.Process (executeFile, getProcessID)
 import System.Posix.Signals (Handler (..), installHandler, sigINT, sigTERM, sigUSR1, signalProcess)
 
@@ -53,11 +54,26 @@ launch = do
   if haveCfg && self /= cfgBinary d && not passthrough && args /= ["--recompile"]
     then do
       _ <- recompile False
-      haveBin <- doesFileExist (cfgBinary d)
-      if haveBin
+      -- A build that does not start (a library it was linked to is gone,
+      -- say) is made again; if that does not help, the default
+      -- configuration is better than no window manager at all.
+      ok <- starts (cfgBinary d)
+      usable <- if ok then pure True else recompile True >> starts (cfgBinary d)
+      if usable
         then executeFile (cfgBinary d) False args Nothing
-        else rivermonad defaultConfig
+        else do
+          hPutStrLn stderr "rivermonad: the build of the configuration does not start, using the default one"
+          rivermonad defaultConfig
     else rivermonad defaultConfig
+
+-- | Whether the build of the configuration can be run at all.
+starts :: FilePath -> IO Bool
+starts bin = do
+  r <- E.try (readProcessWithExitCode bin ["--version"] "")
+  pure $ case r of
+    Right (ExitSuccess, _, _) -> True
+    Right _ -> False
+    Left e -> const False (e :: E.IOException)
 
 -- | Run the window manager with the given configuration. This is what a
 -- user's @main@ calls.

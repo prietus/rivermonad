@@ -10,12 +10,14 @@ module Rivermonad.Recompile
 import qualified Control.Exception as E
 import Control.Concurrent (forkIO)
 import Control.Monad (filterM, forM, void)
-import Data.List (isSuffixOf)
+import Data.List (isSuffixOf, nub)
 import System.Directory
+import System.Environment (getExecutablePath)
 import System.Exit (ExitCode (..))
 import System.FilePath ((</>))
 import System.Info (arch, os)
 import System.IO (hPutStrLn, stderr)
+import System.Posix.Files (getFileStatus, modificationTimeHiRes, statusChangeTimeHiRes)
 import System.Process
 
 data Dirs = Dirs
@@ -57,7 +59,8 @@ recompile force = do
         if e then executable <$> getPermissions buildScript else pure False
       libs <- hsFiles (dirConfig d </> "lib")
       stale <- needsBuild (cfgBinary d) (cfgSource d : buildScript : libs)
-      if not (force || stale)
+      outdated <- olderThanProgram (cfgBinary d)
+      if not (force || stale || outdated)
         then pure True
         else do
           let cp
@@ -100,6 +103,25 @@ needsBuild bin srcs = do
       existing <- filterM doesFileExist srcs
       times <- mapM getModificationTime existing
       pure (any (> binTime) times)
+
+-- | Whether the build of the configuration is from before rivermonad itself
+-- was last installed. It is linked to the libraries rivermonad was built
+-- with, and a new package can bring other versions of them: the old build
+-- would then not even start ("cannot open shared object file").
+--
+-- What counts is when the program was put in place (its change time), not
+-- when it was built: a package manager keeps the time of the build, which
+-- can be before the configuration was last compiled.
+olderThanProgram :: FilePath -> IO Bool
+olderThanProgram bin = do
+  self <- getExecutablePath
+  onPath <- findExecutable "rivermonad"
+  r <- E.try $ do
+    built <- modificationTimeHiRes <$> getFileStatus bin
+    installed <- mapM (fmap statusChangeTimeHiRes . getFileStatus)
+                   (filter (/= bin) (nub (self : maybe [] pure onPath)))
+    pure (any (> built) installed)
+  pure (either (\e -> const False (e :: E.IOException)) id r)
 
 hsFiles :: FilePath -> IO [FilePath]
 hsFiles dir = do
