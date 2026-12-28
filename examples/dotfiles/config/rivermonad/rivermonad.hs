@@ -315,6 +315,9 @@ myKeys =
   [ ("<XF86AudioRaiseVolume>", "Volume up",   spawn "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+")
   , ("<XF86AudioLowerVolume>", "Volume down", spawn "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-")
   , ("<XF86AudioMute>",        "Mute",        spawn "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle")
+    -- laptops; needs brightnessctl
+  , ("<XF86MonBrightnessUp>",   "Screen brighter", spawn "brightnessctl set 5%+")
+  , ("<XF86MonBrightnessDown>", "Screen dimmer",   spawn "brightnessctl set 5%-")
   ]
 
 -- | M-C-r: h/l (or the arrows) make the focused area smaller/bigger, r and

@@ -6,6 +6,7 @@
 #   mode WxH[@Hz]      resolution, e.g. mode 1920x1080@60
 #   scale N            zoom: 1, 1.25, 1.5, 2 ... (fractional is fine)
 #   position X,Y       placement when there are several monitors
+#   transform T        rotation: normal, 90, 180, 270 (and flipped-*)
 #   enable / disable
 #
 # Each "profile" applies when exactly its monitors are connected.
@@ -27,4 +28,17 @@ profile vm {
 #
 #profile desk {
 #    output DP-1 mode 2560x1440@144 scale 1 adaptive_sync on
+#}
+
+# GPD Pocket 4 (8.8", 2560x1600 at 144 Hz). The panel is mounted in
+# portrait (wlr-randr shows 1600x2560), so it needs a transform: if 270
+# comes out upside down, use 90. No "mode": the preferred one is the
+# native resolution at 144 Hz. Scale 1.5 leaves 1707x1067 to work with,
+# which the bar of these dotfiles needs; at 2 (1280x800) its widgets
+# run into each other.
+# Commented out because eDP-1 is the internal panel of any laptop, and
+# this would turn all of them on their side.
+#
+#profile pocket4 {
+#    output eDP-1 scale 1.5 transform 270
 #}

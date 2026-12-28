@@ -96,6 +96,7 @@ package_rivermonad-dotfiles() {
               'gcc: `theme` draws again a wallpaper that was deleted'
               'imagemagick: `theme` draws again a wallpaper that was deleted'
               'firefox: the browser on Super+B'
+              'brightnessctl: the brightness keys of a laptop'
               'waybar: the alternative bar (needs the rivermonad modules, see contrib/waybar)')
 
   cd $pkgbase-$pkgver/examples/dotfiles
