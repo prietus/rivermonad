@@ -129,13 +129,20 @@ defaultHandler ev = case ev of
                                   else oi) (outputs st)
       , outputsDirty = True }
   EvRiverLayerShellSeatV1 ls e -> do
-    let focused = case e of
-          RiverLayerShellSeatV1FocusNone -> False
-          _ -> True
+    -- Only an exclusive surface (a launcher, the lock) keeps the keyboard
+    -- whatever we ask. One with non-exclusive focus (a panel that was
+    -- clicked) holds it until we give it to a window again, so we must stay
+    -- free to do that: river tells us nothing more until we have.
+    let exclusive = case e of
+          RiverLayerShellSeatV1FocusExclusive -> True
+          _ -> False
+        released = case e of
+          RiverLayerShellSeatV1FocusNone -> True
+          _ -> False
     modifySeats (\si -> if siLayerSeat si == Just ls
-                          then si { siLayerFocus = focused
+                          then si { siLayerFocus = exclusive
                                   -- force focus to be re-sent once the layer surface lets go
-                                  , siFocused = if focused then siFocused si else Nothing }
+                                  , siFocused = if released then Nothing else siFocused si }
                           else si)
   ev' -> do
     mine <- handleShadowEvent ev'
@@ -185,7 +192,11 @@ onManager e = case e of
   RiverWindowManagerV1ManageStart -> onManageStart
   RiverWindowManagerV1RenderStart -> onRenderStart
   RiverWindowManagerV1SessionLocked -> modify $ \s -> s { sessionLocked = True }
-  RiverWindowManagerV1SessionUnlocked -> modify $ \s -> s { sessionLocked = False }
+  RiverWindowManagerV1SessionUnlocked -> do
+    modify $ \s -> s { sessionLocked = False }
+    -- river took the keyboard from every window to lock, and gives it back
+    -- to none of them
+    modifySeats (\si -> si { siFocused = Nothing })
   RiverWindowManagerV1Window w -> do
     node <- withConn (\c -> riverWindowV1GetNode c w)
     modify $ \s -> s { windowInfo = M.insert w (emptyWindowInfo node) (windowInfo s)
@@ -436,15 +447,20 @@ onSeat s e = case e of
       moved <- gets (maybe False (\i -> isJust (siPosAtLayout i) && siPointerPos i /= siPosAtLayout i)
                        . M.lookup s . seats)
       dragging <- gets (isJust . drag)
-      when (moved && not dragging) (focus w)
+      when (moved && not dragging) (reclaim >> focus w)
   RiverSeatV1PointerLeave -> upd (\i -> i { siPointerWindow = Nothing })
-  RiverSeatV1WindowInteraction w -> queue' (focus w)
+  RiverSeatV1WindowInteraction w -> queue' (reclaim >> focus w)
   RiverSeatV1PointerPosition x y -> upd (\i -> i { siPointerPos = Just (fi x, fi y) })
   RiverSeatV1OpDelta dx dy -> updateDrag (fi dx, fi dy)
   RiverSeatV1OpRelease -> queue' endDrag
   _ -> pure ()
   where
     upd f = modify $ \st -> st { seats = M.adjust f s (seats st) }
+    -- A window that is pointed at or clicked gets the keyboard even when it
+    -- is the one we already hold as focused: river may have given the
+    -- keyboard to something else since (a panel with non-exclusive focus),
+    -- and asking again for what a window already has costs nothing.
+    reclaim = upd (\i -> i { siFocused = Nothing })
 
 ------------------------------------------------------------------------------
 -- Manage sequence

@@ -7,7 +7,7 @@
 %{?haskell_setup}
 
 Name:           %{pkg_name}
-Version:        0.10.1
+Version:        0.10.2
 Release:        1%{?dist}
 Summary:        Xmonad-style tiling window manager for the river Wayland compositor
 
@@ -249,6 +249,10 @@ desktop-file-validate %{buildroot}%{_datadir}/wayland-sessions/%{name}.desktop
 
 
 %changelog
+* Tue Dec 29 2026 Carlos Prieto Ortiz <prietus@live.com> - 0.10.2-1
+- A click on a window gives it the keyboard even when it already counts as
+  focused; the focus comes back after unlocking, and after a panel took it
+
 * Mon Dec 28 2026 Carlos Prieto Ortiz <prietus@live.com> - 0.10.1-1
 - The configuration is compiled again after a new rivermonad is installed,
   and when its build does not start; the default one is the last resort
