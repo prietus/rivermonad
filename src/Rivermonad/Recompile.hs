@@ -12,7 +12,7 @@ import Control.Concurrent (forkIO)
 import Control.Monad (filterM, forM, void)
 import Data.List (isSuffixOf, nub)
 import System.Directory
-import System.Environment (getExecutablePath)
+import System.Environment (getExecutablePath, lookupEnv)
 import System.Exit (ExitCode (..))
 import System.FilePath ((</>))
 import System.Info (arch, os)
@@ -46,6 +46,10 @@ getDirs = do
 -- If @~/.config/rivermonad/build@ exists and is executable it is used instead
 -- of ghc, with the output binary path as its only argument (handy for cabal or
 -- stack based setups).
+--
+-- The ghc is the one in @PATH@, or the one @RIVERMONAD_GHC@ names: a
+-- package that brings its own (one that sees the library) can point at it
+-- without changing what @ghc@ means in the programs started from here.
 recompile :: Bool -> IO Bool
 recompile force = do
   d <- getDirs
@@ -58,6 +62,7 @@ recompile force = do
       useScript <- doesFileExist buildScript >>= \e ->
         if e then executable <$> getPermissions buildScript else pure False
       libs <- hsFiles (dirConfig d </> "lib")
+      ghc <- maybe "ghc" (\g -> if null g then "ghc" else g) <$> lookupEnv "RIVERMONAD_GHC"
       stale <- needsBuild (cfgBinary d) (cfgSource d : buildScript : libs)
       outdated <- olderThanProgram (cfgBinary d)
       if not (force || stale || outdated)
@@ -65,7 +70,7 @@ recompile force = do
         else do
           let cp
                 | useScript = (proc buildScript [cfgBinary d]) { cwd = Just (dirConfig d) }
-                | otherwise = (proc "ghc" $
+                | otherwise = (proc ghc $
                     [ "--make", "rivermonad.hs", "-i", "-ilib", "-fforce-recomp"
                     , "-main-is", "main", "-threaded", "-v0" ]
                     ++ dynamicFlags ++

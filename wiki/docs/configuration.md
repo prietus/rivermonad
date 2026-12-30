@@ -38,6 +38,11 @@ Modules of your own can live in `~/.config/rivermonad/lib/`.
 | `rivermonad --ipc REQUEST` | send a JSON request to the [IPC socket](ipc.md) |
 | `rivermonad --version` | print the version |
 
+The configuration is compiled with the `ghc` found in `PATH`. To use another
+one, name it in the environment variable `RIVERMONAD_GHC` (the full path, or
+a name to look up in `PATH`); packages that bring their own ghc, like the
+Nix one, can set it.
+
 ### Building against a checkout
 
 If you'd rather not install the library globally, put an executable
