@@ -13,3 +13,7 @@ wiki/site/
 wiki/mkdocs.gen.yml
 wiki/docs/img/
 wiki/docs/modules/
+
+# nix build
+/result
+/result-*

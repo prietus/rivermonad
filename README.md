@@ -245,6 +245,8 @@ Ubuntu and Debian one script builds and installs the whole desktop
 (`packaging/fedora/build-desktop.sh`, `packaging/ubuntu/build-desktop.sh`,
 which is `packaging/debian/build-desktop.sh` too); on Gentoo
 `packaging/gentoo` is an overlay, and its `build-desktop.sh` emerges it all.
+The repository is also a Nix flake with rivermonad alone
+([packaging/README.md](packaging/README.md#nix)).
 
 ```sh
 cd packaging/arch && makepkg -si                 # Arch

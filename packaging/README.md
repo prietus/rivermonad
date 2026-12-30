@@ -7,6 +7,7 @@
 | Ubuntu ≥ 26.10 | [`ubuntu/build-desktop.sh`](ubuntu/build-desktop.sh) | builds river too: Ubuntu has none |
 | Debian ≥ 13 | [`debian/build-desktop.sh`](debian/build-desktop.sh) (the same script) | builds river too, and the wlroots it needs |
 | Gentoo | [`gentoo/`](gentoo/), an ebuild repository | GURU, for river and SceneFX |
+| NixOS, Nix | [`flake.nix`](../flake.nix), [`nix/package.nix`](nix/package.nix) | river ≥ 0.4 (nixpkgs has 0.5) |
 
 Like xmonad, rivermonad compiles `~/.config/rivermonad/rivermonad.hs` with
 ghc at run time, so the packages install the Haskell library too and
@@ -203,6 +204,61 @@ there is one already.
 
 A new release there: copy the ebuild to its new version and run
 `ebuild <file> manifest` (the `Manifest` files are in git).
+
+## Nix
+
+The flake at the root of the repository has the package (`x86_64-linux` and
+`aarch64-linux`) and a development shell. On NixOS, add it to the inputs of
+your flake:
+
+```nix
+inputs.rivermonad.url = "github:prietus/rivermonad";
+```
+
+and install it with river, in a module that gets `inputs` (`specialArgs`):
+
+```nix
+environment.systemPackages = [
+  inputs.rivermonad.packages.${pkgs.stdenv.hostPlatform.system}.default
+  pkgs.river                                  # 0.4 or later
+  pkgs.foot pkgs.fuzzel                       # the default terminal and launcher
+];
+hardware.graphics.enable = true;
+security.polkit.enable = true;
+```
+
+Then `river -c rivermonad` from a TTY starts it. There is no module for the
+login screen yet, and `programs.river` of NixOS is not for this: it is
+river-classic, the 0.3 series.
+
+The effects (rounded corners, blur, shadows, fades) and touch as clicks
+need [river-fx](https://github.com/prietus/river-fx), which is not in
+nixpkgs. With plain river everything else works and those options do nothing.
+
+* **The configuration** is compiled with a ghc that comes with the package
+  and sees the library, so there is no ghc to install. For more Haskell
+  packages in `rivermonad.hs`, install this instead of `default`:
+
+  ```nix
+  (inputs.rivermonad.packages.${pkgs.stdenv.hostPlatform.system}.default.override {
+    extraPackages = hp: [ hp.aeson ];
+  })
+  ```
+
+  That ghc is first in the `PATH` of rivermonad, and so of the programs
+  started from it: a `ghc` typed in one of its terminals is this one, unless
+  the shell sets its own `PATH` (`nix develop` does).
+* **After an update** (or a rollback) the next session compiles the
+  configuration again, against the library of the rivermonad installed then.
+  mod-q does it in the running session. If it does nothing, because the
+  package was built before the configuration was last compiled, run
+  `rivermonad --recompile && rivermonad --restart`.
+* **Development**: `nix develop`, then `cabal build` and `cabal test`.
+
+[`nix/package.nix`](nix/package.nix) reads the version and the Haskell
+dependencies from `rivermonad.cabal`, so a release needs no change there.
+`nix flake update` moves to a newer nixpkgs. The Nix workflow of GitHub
+Actions builds the package and compiles `examples/rivermonad.hs` with it.
 
 ## A new release
 
