@@ -73,8 +73,8 @@ positionStoreStartupHook = do
         Right s | [(m, rest)] <- reads s, all (`elem` " \n") rest -> M.fromList (m :: [(String, Place)])
         _ -> M.empty
   -- the windows of a restart are where they were: nothing to do for them
-  ws <- gets (W.allWindows . windowset)
-  XS.put (Store saved (S.fromList ws))
+  alive <- gets (W.allWindowsSet . windowset)
+  XS.put (Store saved alive)
 
 -- | Put new floating windows in the place remembered for them, and
 -- remember the place of the others.
@@ -91,7 +91,7 @@ positionStoreLogHook = do
         i <- M.lookup w infos
         if null (wiAppId i) then Nothing
           else Just (if isJust (wiParent i) then wiAppId i ++ "\t" ++ wiTitle i else wiAppId i)
-      alive = S.fromList (W.allWindows ws)
+      alive = W.allWindowsSet ws
       floats = W.floating ws
       -- new windows about to be centred, with a place of their own
       comeBack = [ (w, p) | w <- S.toList alive, S.notMember w seen, S.member w centre, M.member w floats
