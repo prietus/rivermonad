@@ -42,6 +42,7 @@ import Rivermonad.Operations
 import Rivermonad.Shadows (drawShadows, dropShadow, handleShadowEvent, shadowRgb, shadowWanted, syncShadows)
 import Rivermonad.Tabs (drawTabs, dropTabs, syncTabs)
 import qualified Rivermonad.StackSet as W
+import qualified Rivermonad.Util.ExtensibleState as XS
 import Rivermonad.Wayland.Protocol
 import Rivermonad.Wayland.Wire
 
@@ -198,6 +199,8 @@ onManager e = case e of
     -- to none of them
     modifySeats (\si -> si { siFocused = Nothing })
   RiverWindowManagerV1Window w -> do
+    -- A new node can start anywhere, even above an unchanged visible stack.
+    XS.put (StackingOrder [])
     node <- withConn (\c -> riverWindowV1GetNode c w)
     modify $ \s -> s { windowInfo = M.insert w (emptyWindowInfo node) (windowInfo s)
                      , newWindows = w : newWindows s }
@@ -245,6 +248,7 @@ whenFloating w a = do
 
 windowClosed :: Window -> X ()
 windowClosed w = do
+  XS.put (StackingOrder [])
   info <- gets (M.lookup w . windowInfo)
   dropShadow w
   dropTabs w
@@ -465,11 +469,18 @@ onSeat s e = case e of
 ------------------------------------------------------------------------------
 -- Manage sequence
 
+-- River has one render list across all outputs. Cache the bottom-to-top
+-- sequence only for this session, since node IDs belong to the connection.
+newtype StackingOrder = StackingOrder [ObjectId]
+
+instance ExtensionClass StackingOrder where
+  initialValue = StackingOrder []
+
 -- | Whatever happens while reacting, the sequence is always finished: an
 -- unfinished sequence would freeze the whole session.
 onManageStart :: X ()
 onManageStart = do
-  catchX manageBody (pure ())
+  catchX manageBody (XS.put (StackingOrder []))
   g <- asks globals
   withConn (\c -> riverWindowManagerV1ManageFinish c (gWm g))
   catchX publishState (pure ())
@@ -671,7 +682,7 @@ applyManage = do
           , wsp <- W.hidden ws, W.tag wsp == pt, w <- W.integrate' (W.stack wsp) ]
     modify $ \s -> s { shownTags = M.fromList [ (sdOutput (W.screenDetail scr), W.tag (W.workspace scr)) | scr <- W.screens ws ] }
 
-    visibleWins <- fmap concat $ mapM (\scr -> do
+    placements <- mapM (\scr -> do
       let sd = W.screenDetail scr
           wsp = W.workspace scr
           enter = case (slideOf scr, anim) of
@@ -695,12 +706,19 @@ applyManage = do
                   ++ [ f | Just f <- [focused], f `elem` map fst floats ]
           order' = filter (`S.notMember` fs) order ++ filter (`S.member` fs) order
       infos <- gets windowInfo
-      io $ forM_ order' $ \w -> forM_ (M.lookup w infos) (riverNodeV1PlaceTop c . wiNode)
-      let visible w = M.member w flt || S.member w shownTiled
+      let nodes = [ wiNode i | w <- order', Just i <- [M.lookup w infos] ]
+          visible w = M.member w flt || S.member w shownTiled
           hiddenHere = filter (not . visible) allW
       mapM_ (hideWindow c) hiddenHere
       mapM_ forgetPos hiddenHere
-      pure (if null hiddenHere then allW else filter visible allW)) (W.screens ws)
+      pure (if null hiddenHere then allW else filter visible allW, nodes)) (W.screens ws)
+
+    let visibleWins = concatMap fst placements
+        order = concatMap snd placements
+    StackingOrder previous <- XS.get
+    when (order /= previous) $ do
+      io $ mapM_ (riverNodeV1PlaceTop c) order
+      XS.put (StackingOrder order)
 
     -- Windows on hidden workspaces.
     let visSet = S.fromList visibleWins
