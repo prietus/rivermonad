@@ -757,7 +757,7 @@ applyManage = do
         io $ maybe (riverSeatV1ClearFocus c s) (riverSeatV1FocusWindow c s) focused
         modify $ \st -> st { seats = M.adjust (\x -> x { siFocused = Just focused }) s (seats st) }
 
-  forM_ frame scheduleAnimationFrame
+  forM_ frame expireAnimations
   -- Remember where the pointer was when this layout was applied.
   modifySeats (\si -> si { siPosAtLayout = siPointerPos si })
   updatePresentation
@@ -1042,14 +1042,19 @@ frameTick ch delay = do
 -- | While something is moving, ask for another manage sequence one frame
 -- from now; movements nobody advanced for a while (a window that went
 -- fullscreen, say) are dropped so the frames stop.
-scheduleAnimationFrame :: AnimationFrame -> X ()
-scheduleAnimationFrame (ac, now) = do
+expireAnimations :: AnimationFrame -> X ()
+expireAnimations (ac, now) = do
   let collect w a rest
         | (now - anStart a) * 1000 > fromIntegral (animDuration ac) + 500 = w : rest
         | otherwise = rest
   stale <- gets (M.foldrWithKey collect [] . anims)
   mapM_ (\w -> gets (M.lookup w . anims) >>= \a -> forM_ (a >>= anClip) (const (unclip w))) stale
   unless (null stale) $ modify $ \s -> s { anims = foldr M.delete (anims s) stale }
+
+-- River always follows manage with render. Start the wait here so a slow
+-- client resize cannot queue an extra tick before the first frame starts.
+scheduleAnimationFrame :: AnimationConfig -> X ()
+scheduleAnimationFrame ac = do
   active <- gets (not . M.null . anims)
   scheduled <- gets animTick
   when (active && not scheduled) $ do
@@ -1083,6 +1088,8 @@ renderBody = do
   when pendingStart $ do
     now <- io getMonotonicTime
     modify $ \s -> s { anims = M.map (\a -> if anStarted a then a else a { anStart = now, anStarted = True }) (anims s) }
+  animation <- asks (animations . config)
+  forM_ animation scheduleAnimationFrame
   -- A presentation hint arrives right before a render sequence.
   updatePresentation
   c <- asks conn
