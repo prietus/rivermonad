@@ -660,8 +660,12 @@ applyManage = do
               let (r', g', b', a') = color
               io $ riverWindowV1SetBorders c w (if width > 0 then 15 else 0) (fi width) r' g' b' a'
             when (wiHidden i) $ io (riverWindowV1Show c w)
-            modifyInfo w (const i' { wiHidden = False, wiBordersSent = Just borders
-                                   , wiGeom = if isJust fsOut then wiGeom i else Just r })
+            -- Animation changes shownPos, often without changing the layout target.
+            let geom = if isJust fsOut then wiGeom i else Just r
+            when (wiHidden i || wiBordersSent i /= Just borders || wiGeom i /= geom
+                  || wiFullscreen i /= wiFullscreen i' || wiProposed i /= wiProposed i'
+                  || wiTiled i /= wiTiled i') $
+              modifyInfo w (const i' { wiHidden = False, wiBordersSent = Just borders, wiGeom = geom })
             sendFx frame w
 
     -- Workspaces that changed on a screen slide: the new one in from the
