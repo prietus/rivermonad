@@ -164,6 +164,7 @@ data WindowInfo = WindowInfo
   , wiTiled      :: !(Maybe Word)       -- ^ last set_tiled edges sent
   , wiFullscreen :: !(Maybe ObjectId)   -- ^ output it is currently fullscreen on
   , wiDecoSent   :: !(Maybe Bool)       -- ^ last use_ssd (True) / use_csd (False) sent
+  , wiBordersSent :: !(Maybe (Int, (Word32, Word32, Word32, Word32))) -- ^ last border width and RGBA sent
   , wiGeom       :: !(Maybe Rectangle)  -- ^ last placement, borders included
   , wiAsync      :: !Bool               -- ^ the window prefers tearing (async presentation)
   , wiPid        :: !(Maybe Int)        -- ^ pid of the process that made it (unreliable: may be reused)
@@ -178,7 +179,7 @@ emptyWindowInfo node = WindowInfo
   { wiNode = node, wiAppId = "", wiTitle = "", wiIdentifier = "", wiParent = Nothing
   , wiMinSize = (0, 0), wiMaxSize = (0, 0), wiDims = Nothing, wiDecoration = 3
   , wiManaged = False, wiProposed = Nothing, wiTiled = Nothing, wiFullscreen = Nothing
-  , wiDecoSent = Nothing, wiGeom = Nothing, wiAsync = False, wiPid = Nothing, wiFxSent = Nothing, wiOpacity = Nothing }
+  , wiDecoSent = Nothing, wiBordersSent = Nothing, wiGeom = Nothing, wiAsync = False, wiPid = Nothing, wiFxSent = Nothing, wiOpacity = Nothing }
 
 data OutputInfo = OutputInfo
   { oiPos        :: !(Maybe (Int, Int))

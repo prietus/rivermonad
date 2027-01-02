@@ -638,11 +638,15 @@ applyManage = do
                   when (wasFs || shown /= Just p) $
                     io (riverNodeV1SetPosition c (wiNode i) (fi px) (fi py))
                 pure i { wiFullscreen = Nothing, wiProposed = Just size, wiTiled = Just edges }
-            let (r', g', b', a') = if Just w == focused then focusC else normalC
-            io $ do
-              riverWindowV1SetBorders c w (if bw > 0 then 15 else 0) (fi (max 0 bw)) r' g' b' a'
-              riverWindowV1Show c w
-            modifyInfo w (const i' { wiGeom = if isJust fsOut then wiGeom i else Just r })
+            let color = if Just w == focused then focusC else normalC
+                width = max 0 bw
+                borders = (width, color)
+            when (wiBordersSent i /= Just borders) $ do
+              let (r', g', b', a') = color
+              io $ riverWindowV1SetBorders c w (if width > 0 then 15 else 0) (fi width) r' g' b' a'
+            io $ riverWindowV1Show c w
+            modifyInfo w (const i' { wiBordersSent = Just borders
+                                   , wiGeom = if isJust fsOut then wiGeom i else Just r })
             sendFx w
 
     -- Workspaces that changed on a screen slide: the new one in from the
