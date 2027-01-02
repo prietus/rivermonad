@@ -9,6 +9,7 @@ import System.Exit (exitFailure)
 
 import Rivermonad.Config (defaultConfig)
 import qualified Rivermonad.JSON as J
+import Rivermonad.Operations (TileDrop (..), dropZone)
 import Rivermonad.Keysym
 import Rivermonad.Layout
 import Rivermonad.Layout.Accordion (Accordion (..))
@@ -61,6 +62,22 @@ main = do
     , check "focusWindow finds windows on other workspaces" (W.peek (W.focusWindow 1 s2) == Just 1)
     , check "focusUp/focusDown are inverse" (W.focusUp (W.focusDown s1) == s1)
     , check "swapMaster puts focus first" (let s = W.swapMaster (W.focusDown s1) in take 1 (W.index s) == maybe [] pure (W.peek s))
+    , check "inserting before/after preserves focus and all other windows" $
+        and [ let src = W.focusWindow a s1
+                  (prefix, suffix) = break (== b) (filter (/= a) [1..5])
+                  before = W.insertBefore b src
+                  after = W.insertAfter b src
+              in W.peek before == Just a && W.peek after == Just a
+                 && W.index before == prefix ++ [a] ++ suffix
+                 && W.index after == prefix ++ [b,a] ++ drop 1 suffix
+                 && invariant before && invariant after
+            | a <- [1..5], b <- [1..5], a /= b ]
+    , check "inserting next to self or absent target does nothing" $
+        W.insertBefore 1 s1 == s1 && W.insertAfter 1 s2 == s2 && W.insertBefore 2 fresh == fresh
+    , check "drop edges use relative distance and a central swap zone" $
+        map (dropZone (Rectangle (-200) 50 200 100))
+          [(-200,100),(-1,100),(-100,50),(-100,149),(-100,100),(-151,100),(-150,100),(-170,60)]
+          == [DropLeft,DropRight,DropTop,DropBottom,DropCentre,DropLeft,DropCentre,DropTop]
     , check "swapWith keeps focus, order and all other workspaces" $
         and [ let src = W.focusWindow a s1
                   dst = W.swapWith b src

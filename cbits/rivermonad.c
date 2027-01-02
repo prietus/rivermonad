@@ -5,6 +5,7 @@
 #include <errno.h>
 #include <math.h>
 #include <fcntl.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/mman.h>
@@ -223,6 +224,23 @@ int rivermonad_tabs_fd(int width, int height, int scale, int ntabs, int active,
     cairo_destroy(cr);
     cairo_surface_flush(surf);
     cairo_surface_destroy(surf);
+    munmap(px, size);
+    return fd;
+}
+
+/* A uniform translucent fill. The decoration uses logical
+ * pixels and has no text, so high-DPI outputs need no larger buffer. */
+int rivermonad_drop_fd(int w, int h, uint32_t argb)
+{
+    if (w <= 0 || h <= 0 || w > 16384 || h > 16384 ||
+        (size_t)w * h > 32u * 1024 * 1024) return -1;
+    size_t size = (size_t)w * h * 4;
+    int fd = memfd_create("rivermonad-drop", MFD_CLOEXEC);
+    if (fd < 0) return -1;
+    if (ftruncate(fd, (off_t)size) < 0) { close(fd); return -1; }
+    uint32_t *px = mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+    if (px == MAP_FAILED) { close(fd); return -1; }
+    for (size_t i = 0; i < size / sizeof(*px); ++i) px[i] = argb;
     munmap(px, size);
     return fd;
 }

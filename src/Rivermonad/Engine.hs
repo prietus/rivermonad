@@ -41,6 +41,7 @@ import Rivermonad.Actions.CycleWS (nextWS, prevWS, toggleWS)
 import Rivermonad.Layout (ChangeLayout (..), IncMasterN (..), JumpToLayout (..), Resize (..))
 import Rivermonad.Operations
 import Rivermonad.Shadows (drawShadows, dropShadow, handleShadowEvent, shadowRgb, shadowWanted, syncShadows)
+import Rivermonad.DropPreview (forgetPreview, syncPreview)
 import Rivermonad.Tabs (drawTabs, dropTabs, syncTabs)
 import qualified Rivermonad.StackSet as W
 import qualified Rivermonad.Util.ExtensibleState as XS
@@ -252,6 +253,7 @@ windowClosed w = do
   XS.put (StackingOrder [])
   info <- gets (M.lookup w . windowInfo)
   dropShadow w
+  forgetPreview w
   dropTabs w
   withConn $ \c -> do
     forM_ info $ \i -> riverNodeV1Destroy c (wiNode i)
@@ -611,6 +613,7 @@ applyManage = do
   frame <- traverse (\ac -> (ac,) <$> io getMonotonicTime) anim
   -- Layout modifiers (e.g. noBorders) set these again while laying out.
   modify $ \s -> s { borderWidths = M.empty, tabBars = M.empty }
+  when (not have) (syncPreview Nothing)
   when have $ do
     c <- asks conn
     cfg <- asks config
@@ -619,9 +622,16 @@ applyManage = do
     centre <- gets needsCenter
     preview <- gets $ \st -> do
       d <- drag st
-      DragSwap tag <- pure (dragKind d)
+      tag <- case dragKind d of
+        DragSwap name -> Just name
+        DragInsert name -> Just name
+        _ -> Nothing
       if W.currentTag ws == tag && W.peek ws == Just (dragWindow d)
         then Just d else Nothing
+    marker <- gets $ \st -> do
+      d <- preview
+      DragInsert _ <- pure (dragKind d)
+      tileDrop st d
     let flt = W.floating ws
         focused = W.peek ws
         normalC = parseColor (normalBorderColor cfg)
@@ -759,6 +769,8 @@ applyManage = do
         -- a window of a workspace that is sliding out stays until it is gone
         still <- slideOut frame (M.lookup w leaving) w
         unless still $ hideWindow c w >> forgetPos w
+
+    catchX (syncPreview (fmap (\move -> (move, focusC)) marker)) (pure ())
 
     -- Layer surfaces that don't pick an output (notifications, launchers,
     -- bars started without one) open on the focused screen.

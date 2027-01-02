@@ -106,7 +106,7 @@ library
     Rivermonad.Util.Types
     Rivermonad.Wayland.Protocol
     Rivermonad.Wayland.Wire
-  other-modules:    Paths_rivermonad
+  other-modules:    Paths_rivermonad, Rivermonad.DropPreview
   c-sources:        cbits/rivermonad.c
   pkgconfig-depends: xkbcommon, pangocairo
   extra-libraries:  m

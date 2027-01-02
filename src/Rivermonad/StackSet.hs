@@ -9,7 +9,7 @@ module Rivermonad.StackSet
   , screens, workspaces, allWindows, allWindowsSet, currentTag
   , peek, index, integrate, integrate', differentiate
   , focusUp, focusDown, focusUp', focusDown', focusMaster, focusWindow
-  , swapUp, swapDown, swapWith, swapMaster, shiftMaster, modify, modify'
+  , swapUp, swapDown, swapWith, insertBefore, insertAfter, swapMaster, shiftMaster, modify, modify'
   , member, findTag, tagMember, renameTag, mapWorkspace, mapLayout
   , insertUp, delete, delete', filter
   , float, sink, shift, shiftWin, onWorkspace
@@ -141,6 +141,23 @@ swapWith target = modify' swap
           (before, _ : after) ->
             let replace x = if x == f then target else x
             in Stack f (map replace (reverse before)) (map replace after)
+
+-- | Reinsert the focused window next to another on its workspace.
+-- Preserve the relative order of every other window and keep the focus.
+insertBefore, insertAfter :: Eq a => a -> StackSet i l a s sd -> StackSet i l a s sd
+insertBefore = insertRelative False
+insertAfter = insertRelative True
+
+insertRelative :: Eq a => Bool -> a -> StackSet i l a s sd -> StackSet i l a s sd
+insertRelative after target = modify' place
+  where
+    place st@(Stack f ls rs)
+      | target == f = st
+      | otherwise = case break (== target) (reverse ls ++ rs) of
+          (_, []) -> st
+          (prefix, t : suffix)
+            | after -> Stack f (t : reverse prefix) suffix
+            | otherwise -> Stack f (reverse prefix) (t : suffix)
 
 focusUp', focusDown', swapUp', reverseStack :: Stack a -> Stack a
 focusUp' (Stack t (l : ls) rs) = Stack l ls (t : rs)

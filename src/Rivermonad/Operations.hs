@@ -8,7 +8,8 @@ module Rivermonad.Operations
   , sendMessage, broadcastMessage, setLayout, setLayoutOf
   , float, sinkWindow, windowGeometry, setFloatGeometry, screenOfWindow
   , toggleFullscreen
-  , mouseMoveWindow, mouseResizeWindow, mouseSwapWindow, startDrag, endDrag, updateDrag
+  , mouseMoveWindow, mouseResizeWindow, mouseSwapWindow, mouseInsertWindow, startDrag, endDrag, updateDrag
+  , TileDrop (..), tileDrop, dropZone, applyDrop
   , screenWorkspace
   , userWorkspaces, editUserWorkspaces, initialWorkspaces
   , restart, recompileAndRestart, exitSession
@@ -20,7 +21,7 @@ module Rivermonad.Operations
 import Control.Concurrent (forkIO, threadDelay)
 import Control.Concurrent.Chan (writeChan)
 import qualified Control.Exception as E
-import Control.Monad (void, when, forM_)
+import Control.Monad (guard, void, when, forM_)
 import Data.List (nub)
 import qualified Data.Map.Strict as M
 import Data.Maybe (fromMaybe, listToMaybe)
@@ -238,7 +239,15 @@ mouseResizeWindow = startDrag DragResize
 --
 -- > ((mod4Mask, button1), mouseSwapWindow)
 mouseSwapWindow :: Window -> X ()
-mouseSwapWindow w = do
+mouseSwapWindow = mouseTileWindow DragSwap
+
+-- | Drop near an edge to insert before (left or top) or after (right
+-- or bottom) a tile. The centre swaps, just like 'mouseSwapWindow'.
+mouseInsertWindow :: Window -> X ()
+mouseInsertWindow = mouseTileWindow DragInsert
+
+mouseTileWindow :: (WorkspaceId -> DragKind) -> Window -> X ()
+mouseTileWindow kind w = do
   st <- get
   let ws = windowset st
   when (S.member w (shownWindows st) && S.notMember w (fullscreen st)) $
@@ -248,7 +257,7 @@ mouseSwapWindow w = do
               | otherwise -> do
                   focus w
                   tag <- gets (W.currentTag . windowset)
-                  startDrag (DragSwap tag) w
+                  startDrag (kind tag) w
 
 -- | Start an interactive operation on the seat that triggered the binding.
 startDrag :: DragKind -> Window -> X ()
@@ -260,6 +269,7 @@ startDrag kind w = do
     (Nothing, Just s) -> do
       case kind of
         DragSwap _ -> pure ()
+        DragInsert _ -> pure ()
         _ -> float w
       g <- windowGeometry w
       forM_ g $ \r -> do
@@ -280,6 +290,7 @@ updateDrag (dx, dy) = do
       DragMove   -> move (Rectangle (x + dx) (y + dy) w h)
       DragResize -> move (Rectangle x y (max 50 (w + dx)) (max 50 (h + dy)))
       DragSwap _ -> pure ()
+      DragInsert _ -> pure ()
 
 endDrag :: X ()
 endDrag = do
@@ -288,28 +299,57 @@ endDrag = do
     c <- asks conn
     io (riverSeatV1OpEnd c (dragSeat dr))
     modify $ \s -> s { drag = Nothing }
-    case dragKind dr of
-      DragSwap tag -> dropTile tag dr
-      _ -> pure ()
+    st <- get
+    forM_ (tileDrop st dr) (windows . applyDrop)
 
-dropTile :: WorkspaceId -> Drag -> X ()
-dropTile tag dr = do
-  st <- get
+-- | Preview and release must apply the same permutation.
+applyDrop :: (Window, TileDrop) -> WindowSet -> WindowSet
+applyDrop (target, zone) = case zone of
+  DropCentre -> W.swapWith target
+  DropTop -> W.insertBefore target
+  DropLeft -> W.insertBefore target
+  DropBottom -> W.insertAfter target
+  DropRight -> W.insertAfter target
+
+data TileDrop = DropLeft | DropRight | DropTop | DropBottom | DropCentre
+  deriving (Eq, Show)
+
+-- | Within a tile, choose the closest edge by proportional distance.
+-- The inner half on both axes is reserved for swapping. Use pixel centres
+-- so opposite edges behave symmetrically, even on a translated output.
+dropZone :: Rectangle -> (Int, Int) -> TileDrop
+dropZone (Rectangle l t w h) (x,y)
+  | 2 * abs dx <= w && 2 * abs dy <= h = DropCentre
+  | abs dx * h >= abs dy * w = if dx < 0 then DropLeft else DropRight
+  | dy < 0 = DropTop
+  | otherwise = DropBottom
+  where
+    dx = 2 * (x - l) + 1 - w
+    dy = 2 * (y - t) + 1 - h
+
+-- | Preview and release use the same hit test against stationary layout
+-- slots. A float or an ambiguous overlap blocks the drop.
+tileDrop :: XState -> Drag -> Maybe (Window, TileDrop)
+tileDrop st dr = do
+  tag <- case dragKind dr of
+    DragSwap name -> Just name
+    DragInsert name -> Just name
+    _ -> Nothing
   let ws = windowset st
       source = dragWindow dr
       eligible w = S.member w (shownWindows st) && M.notMember w (W.floating ws)
                 && S.notMember w (fullscreen st)
-      pointer = M.lookup (dragSeat dr) (seats st) >>= siPointerPos
-  when (W.currentTag ws == tag && W.peek ws == Just source && eligible source
-        && dragDelta dr /= (0, 0)) $
-    forM_ pointer $ \(x, y) -> do
-      let hits = [ w | w <- W.index ws, w /= source, S.member w (shownWindows st)
-                     , Just (Rectangle l t width height) <- [M.lookup w (windowInfo st) >>= wiGeom]
-                     , l <= x, x < l + width, t <= y, y < t + height ]
-      -- Never drop through a floating window or guess among overlapping slots.
-      case hits of
-        [target] | eligible target -> windows (W.swapWith target)
-        _ -> pure ()
+  guard (W.currentTag ws == tag && W.peek ws == Just source && eligible source
+         && dragDelta dr /= (0, 0))
+  pos@(x,y) <- M.lookup (dragSeat dr) (seats st) >>= siPointerPos
+  [(target, rect)] <- pure
+    [ (w,r) | w <- W.index ws, w /= source, S.member w (shownWindows st)
+            , Just r@(Rectangle l t width height) <- [M.lookup w (windowInfo st) >>= wiGeom]
+            , l <= x, x < l + width, t <= y, y < t + height ]
+  guard (eligible target)
+  pure (target, case dragKind dr of
+    DragInsert _ -> dropZone rect pos
+    _ -> DropCentre)
 
 ------------------------------------------------------------------------------
 -- Screens, session
