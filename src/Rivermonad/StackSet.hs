@@ -9,7 +9,7 @@ module Rivermonad.StackSet
   , screens, workspaces, allWindows, currentTag
   , peek, index, integrate, integrate', differentiate
   , focusUp, focusDown, focusUp', focusDown', focusMaster, focusWindow
-  , swapUp, swapDown, swapMaster, shiftMaster, modify, modify'
+  , swapUp, swapDown, swapWith, swapMaster, shiftMaster, modify, modify'
   , member, findTag, tagMember, renameTag, mapWorkspace, mapLayout
   , insertUp, delete, delete', filter
   , float, sink, shift, shiftWin, onWorkspace
@@ -127,6 +127,19 @@ focusUp   = modify' focusUp'
 focusDown = modify' focusDown'
 swapUp    = modify' swapUp'
 swapDown  = modify' (reverseStack . swapUp' . reverseStack)
+
+-- | Exchange the focused window with a target on this workspace, retaining
+-- focus and the order of every other window, including floating ones.
+swapWith :: Eq a => a -> StackSet i l a s sd -> StackSet i l a s sd
+swapWith target = modify' swap
+  where
+    swap st@(Stack f _ _)
+      | target == f = st
+      | otherwise = case break (== target) (integrate st) of
+          (_, []) -> st
+          (before, _ : after) ->
+            let replace x = if x == f then target else x
+            in Stack f (map replace (reverse before)) (map replace after)
 
 focusUp', focusDown', swapUp', reverseStack :: Stack a -> Stack a
 focusUp' (Stack t (l : ls) rs) = Stack l ls (t : rs)

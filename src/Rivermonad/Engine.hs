@@ -433,7 +433,8 @@ onSeat s e = case e of
     let bs = maybe S.empty (S.fromList . siBindings) si
         gset = maybe S.empty (S.fromList . map fst . siGestures) si
     modify $ \st -> st
-      { seats = M.delete s (seats st)
+      { drag = if fmap dragSeat (drag st) == Just s then Nothing else drag st
+      , seats = M.delete s (seats st)
       , keyActions = M.withoutKeys (keyActions st) bs
       , pointerActions = M.withoutKeys (pointerActions st) bs
       , touchActions = M.withoutKeys (touchActions st) gset }
@@ -451,10 +452,13 @@ onSeat s e = case e of
   RiverSeatV1PointerLeave -> upd (\i -> i { siPointerWindow = Nothing })
   RiverSeatV1WindowInteraction w -> queue' (reclaim >> focus w)
   RiverSeatV1PointerPosition x y -> upd (\i -> i { siPointerPos = Just (fi x, fi y) })
-  RiverSeatV1OpDelta dx dy -> updateDrag (fi dx, fi dy)
-  RiverSeatV1OpRelease -> queue' endDrag
+  RiverSeatV1OpDelta dx dy -> onDragSeat (updateDrag (fi dx, fi dy))
+  RiverSeatV1OpRelease -> queue' (onDragSeat endDrag)
   _ -> pure ()
   where
+    onDragSeat action = do
+      active <- gets (fmap dragSeat . drag)
+      when (active == Just s) action
     upd f = modify $ \st -> st { seats = M.adjust f s (seats st) }
     -- A window that is pointed at or clicked gets the keyboard even when it
     -- is the one we already hold as focused: river may have given the
@@ -598,6 +602,11 @@ applyManage = do
     ws <- gets windowset
     fs <- gets fullscreen
     centre <- gets needsCenter
+    preview <- gets $ \st -> do
+      d <- drag st
+      DragSwap tag <- pure (dragKind d)
+      if W.currentTag ws == tag && W.peek ws == Just (dragWindow d)
+        then Just d else Nothing
     let flt = W.floating ws
         focused = W.peek ws
         normalC = parseColor (normalBorderColor cfg)
@@ -609,7 +618,13 @@ applyManage = do
           let bw = fromMaybe (borderWidth cfg) override
           forM_ minfo $ \i -> do
             let fsOut = if S.member w fs then Just (sdOutput sd) else Nothing
-                Rectangle rx ry rw rh = r
+                -- Translate the preview only. wiGeom remains the layout slot.
+                Rectangle x y rw rh = r
+                (rx, ry) = case preview of
+                  Just d | tiled && dragWindow d == w ->
+                    let (dx, dy) = dragDelta d
+                    in (rect_x (dragStart d) + dx, rect_y (dragStart d) + dy)
+                  _ -> (x, y)
                 cw = max 1 (rw - 2 * bw)
                 ch = max 1 (rh - 2 * bw)
                 -- New floats pick their own size; they get centred at render time.
@@ -683,7 +698,11 @@ applyManage = do
       forM_ tiled $ \(w, r) -> place enter sd w r True
       forM_ floats $ \(w, r) -> place enter sd w r False
       -- Stacking: tiled, floats (focused float last), fullscreen on top.
-      let order = map fst tiled
+      let tiles = map fst tiled
+          raised = case preview of
+            Just d | dragWindow d `elem` tiles -> filter (/= dragWindow d) tiles ++ [dragWindow d]
+            _ -> tiles
+          order = raised
                   ++ filter (/= fromMaybe nullObject focused) (map fst floats)
                   ++ [ f | Just f <- [focused], f `elem` map fst floats ]
           order' = filter (`S.notMember` fs) order ++ filter (`S.member` fs) order

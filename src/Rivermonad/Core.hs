@@ -191,7 +191,7 @@ data OutputInfo = OutputInfo
   , oiScale      :: !Int                        -- ^ integer scale of the output (for what we draw)
   } deriving (Show)
 
-data DragKind = DragMove | DragResize deriving (Show, Eq)
+data DragKind = DragMove | DragResize | DragSwap WorkspaceId deriving (Show, Eq)
 
 data Drag = Drag
   { dragKind   :: !DragKind

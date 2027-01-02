@@ -56,6 +56,16 @@ main = do
     , check "focusWindow finds windows on other workspaces" (W.peek (W.focusWindow 1 s2) == Just 1)
     , check "focusUp/focusDown are inverse" (W.focusUp (W.focusDown s1) == s1)
     , check "swapMaster puts focus first" (let s = W.swapMaster (W.focusDown s1) in take 1 (W.index s) == maybe [] pure (W.peek s))
+    , check "swapWith keeps focus, order and all other workspaces" $
+        and [ let src = W.focusWindow a s1
+                  dst = W.swapWith b src
+                  swap x | x == a = b
+                         | x == b = a
+                         | otherwise = x
+              in W.peek dst == Just a && W.index dst == map swap (W.index src)
+                 && W.swapWith b dst == src && invariant dst
+            | a <- [1..5], b <- [1..5] ]
+    , check "swapWith ignores targets on other workspaces" (W.swapWith 1 s2 == s2)
     , check "delete removes window and float" (not (W.member 3 s5) && M.notMember 3 (W.floating s5))
     , check "tile: master takes half" (map rect_width tiles == [500, 500, 500] && map rect_height tiles == [800, 400, 400])
     , check "Tall places every window" (length full == 3)
