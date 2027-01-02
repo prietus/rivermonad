@@ -799,8 +799,9 @@ animatedPos frame enter w shown target = do
           entering from clip
             | from == target && fade == 0 = Nothing
             | otherwise = Just (Anim from target now False False clip fade)
+          continuing = maybe False (\a -> anTo a == target && not (anLeaving a)) ma
           a' = case ma of
-            Just a | anTo a == target, not (anLeaving a) -> Just a
+            Just a | continuing -> Just a
             -- it was going somewhere else (or leaving): turn round from where it is
             Just a -> moving (animAt ac now a) (anClip a)
             Nothing -> case (shown, enter) of
@@ -810,19 +811,30 @@ animatedPos frame enter w shown target = do
       case a' of
         Just a | animProgress ac now a < 1 -> do
           let p = animAt ac now a
-          modify $ \s -> s { anims = M.insert w a (anims s), shownPos = M.insert w p (shownPos s) }
+          recordFrame w continuing a shown p
           clipTo (anClip a) w p
           pure p
-        _ -> arrived (ma >>= anClip)
+        _ -> arrived ma
     -- no animations, or the window follows the pointer: no lag
     _ -> do
       ma <- gets (M.lookup w . anims)
-      arrived (ma >>= anClip)
+      arrived ma
   where
-    arrived clip = do
-      forM_ clip $ \_ -> unclip w
-      modify $ \s -> s { anims = M.delete w (anims s), shownPos = M.insert w target (shownPos s) }
+    arrived ma = do
+      forM_ (ma >>= anClip) $ \_ -> unclip w
+      when (isJust ma) $ modify $ \s -> s { anims = M.delete w (anims s) }
+      rememberPos w shown target
       pure target
+
+-- A running animation keeps the same endpoints and start time across frames.
+recordFrame :: Window -> Bool -> Anim -> Maybe (Int, Int) -> (Int, Int) -> X ()
+recordFrame w continuing a shown p = do
+  unless continuing $ modify $ \s -> s { anims = M.insert w a (anims s) }
+  rememberPos w shown p
+
+rememberPos :: Window -> Maybe (Int, Int) -> (Int, Int) -> X ()
+rememberPos w shown p = when (shown /= Just p) $
+  modify $ \s -> s { shownPos = M.insert w p (shownPos s) }
 
 -- | A window on a workspace that is no longer shown: if its workspace is
 -- sliding out (@Just@ how far and off which screen), move it one more step
@@ -833,8 +845,9 @@ slideOut frame@(Just (ac, now)) start w = do
   ma <- gets (M.lookup w . anims)
   shown <- gets (M.lookup w . shownPos)
   minfo <- gets (M.lookup w . windowInfo)
-  let a' = case (ma, start, shown) of
-        (Just a, _, _) | anLeaving a -> Just a
+  let continuing = maybe False anLeaving ma
+      a' = case (ma, start, shown) of
+        (Just a, _, _) | continuing -> Just a
         -- it starts leaving from where it is drawn now
         (_, Just ((dx, dy), clip), Just (x, y)) ->
           Just (Anim (x, y) (x + dx, y + dy) now False True (Just clip) (if animFade ac then -1 else 0))
@@ -844,7 +857,7 @@ slideOut frame@(Just (ac, now)) start w = do
       let p = animAt ac now a
       c <- asks conn
       io (riverNodeV1SetPosition c (wiNode i) (fi (fst p)) (fi (snd p)))
-      modify $ \s -> s { anims = M.insert w a (anims s), shownPos = M.insert w p (shownPos s) }
+      recordFrame w continuing a shown p
       clipTo (anClip a) w p
       sendFx frame w
       pure True
@@ -979,7 +992,7 @@ scheduleAnimationFrame :: AnimationFrame -> X ()
 scheduleAnimationFrame (ac, now) = do
   stale <- gets (M.keys . M.filter (\a -> (now - anStart a) * 1000 > fromIntegral (animDuration ac) + 500) . anims)
   mapM_ (\w -> gets (M.lookup w . anims) >>= \a -> forM_ (a >>= anClip) (const (unclip w))) stale
-  modify $ \s -> s { anims = foldr M.delete (anims s) stale }
+  unless (null stale) $ modify $ \s -> s { anims = foldr M.delete (anims s) stale }
   active <- gets (not . M.null . anims)
   scheduled <- gets animTick
   when (active && not scheduled) $ do
@@ -1005,8 +1018,8 @@ renderBody = do
   -- A movement starts when its first frame is drawn, which is now: river
   -- may have waited for windows to redraw since the manage sequence that
   -- created it, and that wait must not eat the beginning.
-  active <- gets (not . M.null . anims)
-  when active $ do
+  pendingStart <- gets (any (not . anStarted) . anims)
+  when pendingStart $ do
     now <- io getMonotonicTime
     modify $ \s -> s { anims = M.map (\a -> if anStarted a then a else a { anStart = now, anStarted = True }) (anims s) }
   -- A presentation hint arrives right before a render sequence.
