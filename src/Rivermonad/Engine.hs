@@ -632,8 +632,11 @@ applyManage = do
                 when (wiTiled i /= Just edges) $
                   io (riverWindowV1SetTiled c w (fi edges))
                 unless (S.member w centre && not tiled) $ do
-                  (px, py) <- animatedPos enter w (rx + bw, ry + bw)
-                  io (riverNodeV1SetPosition c (wiNode i) (fi px) (fi py))
+                  shown <- gets (M.lookup w . shownPos)
+                  p@(px, py) <- animatedPos enter w shown (rx + bw, ry + bw)
+                  -- exit_fullscreen invalidates the position even if it did not move.
+                  when (wasFs || shown /= Just p) $
+                    io (riverNodeV1SetPosition c (wiNode i) (fi px) (fi py))
                 pure i { wiFullscreen = Nothing, wiProposed = Just size, wiTiled = Just edges }
             let (r', g', b', a') = if Just w == focused then focusC else normalC
             io $ do
@@ -757,15 +760,14 @@ updatePresentation = do
 -- drawn somewhere else slides from there; one that is new on the screen
 -- comes from @enter@ (an offset, and the screen to stay inside) if given.
 -- Called on every manage sequence, so a moving window advances with time.
-animatedPos :: Maybe ((Int, Int), Maybe Rectangle) -> Window -> (Int, Int) -> X (Int, Int)
-animatedPos enter w target = do
+animatedPos :: Maybe ((Int, Int), Maybe Rectangle) -> Window -> Maybe (Int, Int) -> (Int, Int) -> X (Int, Int)
+animatedPos enter w shown target = do
   mac <- asks (animations . config)
   dragging <- gets (maybe False ((== w) . dragWindow) . drag)
   case mac of
     Just ac | not dragging -> do
       now <- io getMonotonicTime
       ma <- gets (M.lookup w . anims)
-      shown <- gets (M.lookup w . shownPos)
       fades <- asks (isJust . gFx . globals)
       let fade = if animFade ac && fades then 1 else 0
           moving from clip = if from == target then Nothing else Just (Anim from target now False False clip 0)
