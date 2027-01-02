@@ -813,7 +813,8 @@ animatedPos frame enter w shown target = do
         Just a | animProgress ac now a < 1 -> do
           let p = animAt ac now a
           recordFrame w continuing a shown p
-          clipTo (anClip a) w p
+          unless (continuing && shown == Just p) $
+            clipTo (anClip a) w p
           pure p
         _ -> arrived ma
     -- no animations, or the window follows the pointer: no lag
@@ -856,10 +857,13 @@ slideOut frame@(Just (ac, now)) start w = do
   case (a', minfo) of
     (Just a, Just i) | animProgress ac now a < 1 -> do
       let p = animAt ac now a
-      c <- asks conn
-      io (riverNodeV1SetPosition c (wiNode i) (fi (fst p)) (fi (snd p)))
+      -- A continuing slide retains its clip rectangle. Opacity can
+      -- still change when rounding produces the same pixel twice.
+      unless (continuing && shown == Just p) $ do
+        c <- asks conn
+        io (riverNodeV1SetPosition c (wiNode i) (fi (fst p)) (fi (snd p)))
+        clipTo (anClip a) w p
       recordFrame w continuing a shown p
-      clipTo (anClip a) w p
       sendFx frame w
       pure True
     _ -> pure False
@@ -1031,7 +1035,10 @@ frameTick ch delay = do
 -- fullscreen, say) are dropped so the frames stop.
 scheduleAnimationFrame :: AnimationFrame -> X ()
 scheduleAnimationFrame (ac, now) = do
-  stale <- gets (M.keys . M.filter (\a -> (now - anStart a) * 1000 > fromIntegral (animDuration ac) + 500) . anims)
+  let collect w a rest
+        | (now - anStart a) * 1000 > fromIntegral (animDuration ac) + 500 = w : rest
+        | otherwise = rest
+  stale <- gets (M.foldrWithKey collect [] . anims)
   mapM_ (\w -> gets (M.lookup w . anims) >>= \a -> forM_ (a >>= anClip) (const (unclip w))) stale
   unless (null stale) $ modify $ \s -> s { anims = foldr M.delete (anims s) stale }
   active <- gets (not . M.null . anims)
