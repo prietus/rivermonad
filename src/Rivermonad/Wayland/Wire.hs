@@ -34,6 +34,7 @@ import Control.Monad (unless, when)
 import Data.Bits (shiftL, shiftR, (.&.), (.|.))
 import qualified Data.ByteString as B
 import qualified Data.ByteString.Builder as BB
+import qualified Data.ByteString.Builder.Extra as BE
 import qualified Data.ByteString.Lazy as BL
 import qualified Data.ByteString.Unsafe as BU
 import Data.Binary.Get (Get, getWord32le, getInt32le, getByteString, skip)
@@ -159,7 +160,9 @@ lookupInterface c (ObjectId i) = IM.lookup (fromIntegral i) <$> readIORef (connO
 -- | Queue a request. The header is: object id, then (size << 16 | opcode).
 sendRequest :: Conn -> ObjectId -> Word16 -> BB.Builder -> IO ()
 sendRequest c (ObjectId o) op body = do
-  let payload = BL.toStrict (BB.toLazyByteString body)
+  -- Most requests contain a handful of words. Keep the first buffer small,
+  -- then use larger chunks for strings and arrays.
+  let payload = BL.toStrict (BE.toLazyByteStringWith (BE.safeStrategy 64 4096) BL.empty body)
       size = 8 + B.length payload
       msg = BB.word32LE o
          <> BB.word32LE ((fromIntegral size `shiftL` 16) .|. fromIntegral op)

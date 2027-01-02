@@ -4,9 +4,12 @@ module Main (main) where
 import Control.Monad (unless)
 import Data.List (nub, sort)
 import qualified Data.Map as M
+import qualified Data.Set as S
 import System.Exit (exitFailure)
 
 import Rivermonad.Config (defaultConfig)
+import qualified Rivermonad.JSON as J
+import Rivermonad.Operations (TileDrop (..), dropZone)
 import Rivermonad.Keysym
 import Rivermonad.Layout
 import Rivermonad.Layout.Accordion (Accordion (..))
@@ -41,6 +44,7 @@ main = do
       s3 = W.view "2" s2
       s4 = W.greedyView "3" s3
       s5 = W.delete 3 (W.float 3 (W.RationalRect 0 0 1 1) s1)
+      copied = W.mapWorkspace (\w -> w { W.stack = W.differentiate [1, 2, 1] }) fresh
       tiles = tile (1 / 2) (Rectangle 0 0 1000 800) 1 3
       full = maybe [] (pureLayout (Tall 1 (3 / 100) (1 / 2) :: Tall Int) (Rectangle 0 0 100 100))
                        (W.differentiate [1, 2, 3 :: Int])
@@ -48,7 +52,9 @@ main = do
       mirrored = maybe [] (pureLayout (Tall 1 (3 / 100) (1 / 2) :: Tall Int) (Rectangle 0 0 100 100))
                        (W.differentiate [1, 2 :: Int])
   rs <- sequence
-    [ check "insertUp focuses the new window" (W.peek s1 == Just 1)
+    [ check "allWindowsSet agrees with allWindows across workspaces"
+        (all (\ws -> W.allWindowsSet ws == S.fromList (W.allWindows ws)) [fresh, s1, s2, s3, s4, s5, copied])
+    , check "insertUp focuses the new window" (W.peek s1 == Just 1)
     , check "insertUp keeps windows unique" (invariant s1 && length (W.index s1) == 5)
     , check "shift moves the focused window" (W.findTag 1 s2 == Just "2" && W.peek s2 /= Just 1)
     , check "view switches screens for visible workspaces" (W.currentTag s3 == "2" && W.screen (W.current s3) == 1)
@@ -56,6 +62,32 @@ main = do
     , check "focusWindow finds windows on other workspaces" (W.peek (W.focusWindow 1 s2) == Just 1)
     , check "focusUp/focusDown are inverse" (W.focusUp (W.focusDown s1) == s1)
     , check "swapMaster puts focus first" (let s = W.swapMaster (W.focusDown s1) in take 1 (W.index s) == maybe [] pure (W.peek s))
+    , check "inserting before/after preserves focus and all other windows" $
+        and [ let src = W.focusWindow a s1
+                  (prefix, suffix) = break (== b) (filter (/= a) [1..5])
+                  before = W.insertBefore b src
+                  after = W.insertAfter b src
+              in W.peek before == Just a && W.peek after == Just a
+                 && W.index before == prefix ++ [a] ++ suffix
+                 && W.index after == prefix ++ [b,a] ++ drop 1 suffix
+                 && invariant before && invariant after
+            | a <- [1..5], b <- [1..5], a /= b ]
+    , check "inserting next to self or absent target does nothing" $
+        W.insertBefore 1 s1 == s1 && W.insertAfter 1 s2 == s2 && W.insertBefore 2 fresh == fresh
+    , check "drop edges use relative distance and a central swap zone" $
+        map (dropZone (Rectangle (-200) 50 200 100))
+          [(-200,100),(-1,100),(-100,50),(-100,149),(-100,100),(-151,100),(-150,100),(-170,60)]
+          == [DropLeft,DropRight,DropTop,DropBottom,DropCentre,DropLeft,DropCentre,DropTop]
+    , check "swapWith keeps focus, order and all other workspaces" $
+        and [ let src = W.focusWindow a s1
+                  dst = W.swapWith b src
+                  swap x | x == a = b
+                         | x == b = a
+                         | otherwise = x
+              in W.peek dst == Just a && W.index dst == map swap (W.index src)
+                 && W.swapWith b dst == src && invariant dst
+            | a <- [1..5], b <- [1..5] ]
+    , check "swapWith ignores targets on other workspaces" (W.swapWith 1 s2 == s2)
     , check "delete removes window and float" (not (W.member 3 s5) && M.notMember 3 (W.floating s5))
     , check "tile: master takes half" (map rect_width tiles == [500, 500, 500] && map rect_height tiles == [800, 400, 400])
     , check "Tall places every window" (length full == 3)
@@ -79,6 +111,10 @@ main = do
     , check "ResizableTall honours relative heights" (map (rect_height . snd) resizable == [800, 200, 600])
     , check "gapsWithEdge 1: one pixel between windows and to every edge" gapsOk
     , check "mirrorRect is an involution" (mirrorRect (mirrorRect (Rectangle 1 2 3 4)) == Rectangle 1 2 3 4)
+    , check "JSON preserves field order, separators, escaping and number formatting"
+        (J.render (J.obj [("a\"", J.JArr [J.JNull, J.JBool False, J.JNum 2, J.JNum (-0.5)])
+                         , ("b", J.str "中文😀\n\r\t\\\x1f"), ("c", J.obj []), ("d", J.JArr [])])
+          == "{\"a\\\"\":[null,false,2,-0.5],\"b\":\"中文😀\\n\\r\\t\\\\\\u001f\",\"c\":{},\"d\":[]}")
     ]
   unless (and rs) exitFailure
   where

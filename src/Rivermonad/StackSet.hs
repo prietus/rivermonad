@@ -6,10 +6,10 @@
 module Rivermonad.StackSet
   ( StackSet (..), Screen (..), Workspace (..), Stack (..), RationalRect (..)
   , new, view, greedyView, lookupWorkspace
-  , screens, workspaces, allWindows, currentTag
+  , screens, workspaces, allWindows, allWindowsSet, currentTag
   , peek, index, integrate, integrate', differentiate
   , focusUp, focusDown, focusUp', focusDown', focusMaster, focusWindow
-  , swapUp, swapDown, swapMaster, shiftMaster, modify, modify'
+  , swapUp, swapDown, swapWith, insertBefore, insertAfter, swapMaster, shiftMaster, modify, modify'
   , member, findTag, tagMember, renameTag, mapWorkspace, mapLayout
   , insertUp, delete, delete', filter
   , float, sink, shift, shiftWin, onWorkspace
@@ -18,6 +18,7 @@ module Rivermonad.StackSet
 import Prelude hiding (filter)
 import qualified Data.List as L
 import qualified Data.Map.Strict as M
+import qualified Data.Set as S
 import Data.Maybe (fromMaybe, isJust, listToMaybe)
 
 data StackSet i l a sid sd = StackSet
@@ -128,6 +129,36 @@ focusDown = modify' focusDown'
 swapUp    = modify' swapUp'
 swapDown  = modify' (reverseStack . swapUp' . reverseStack)
 
+-- | Exchange the focused window with a target on this workspace, retaining
+-- focus and the order of every other window, including floating ones.
+swapWith :: Eq a => a -> StackSet i l a s sd -> StackSet i l a s sd
+swapWith target = modify' swap
+  where
+    swap st@(Stack f _ _)
+      | target == f = st
+      | otherwise = case break (== target) (integrate st) of
+          (_, []) -> st
+          (before, _ : after) ->
+            let replace x = if x == f then target else x
+            in Stack f (map replace (reverse before)) (map replace after)
+
+-- | Reinsert the focused window next to another on its workspace.
+-- Preserve the relative order of every other window and keep the focus.
+insertBefore, insertAfter :: Eq a => a -> StackSet i l a s sd -> StackSet i l a s sd
+insertBefore = insertRelative False
+insertAfter = insertRelative True
+
+insertRelative :: Eq a => Bool -> a -> StackSet i l a s sd -> StackSet i l a s sd
+insertRelative after target = modify' place
+  where
+    place st@(Stack f ls rs)
+      | target == f = st
+      | otherwise = case break (== target) (reverse ls ++ rs) of
+          (_, []) -> st
+          (prefix, t : suffix)
+            | after -> Stack f (t : reverse prefix) suffix
+            | otherwise -> Stack f (reverse prefix) (t : suffix)
+
 focusUp', focusDown', swapUp', reverseStack :: Stack a -> Stack a
 focusUp' (Stack t (l : ls) rs) = Stack l ls (t : rs)
 focusUp' (Stack t [] rs) = case reverse (t : rs) of
@@ -175,7 +206,15 @@ workspaces :: StackSet i l a s sd -> [Workspace i l a]
 workspaces s = workspace (current s) : map workspace (visible s) ++ hidden s
 
 allWindows :: Eq a => StackSet i l a s sd -> [a]
-allWindows = L.nub . concatMap (integrate' . stack) . workspaces
+allWindows = L.nub . windowList
+
+-- | All windows when stack order is irrelevant. The set already removes
+-- duplicates from windows copied to multiple workspaces.
+allWindowsSet :: Ord a => StackSet i l a s sd -> S.Set a
+allWindowsSet = S.fromList . windowList
+
+windowList :: StackSet i l a s sd -> [a]
+windowList = concatMap (integrate' . stack) . workspaces
 
 currentTag :: StackSet i l a s sd -> i
 currentTag = tag . workspace . current

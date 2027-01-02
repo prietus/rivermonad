@@ -106,7 +106,7 @@ library
     Rivermonad.Util.Types
     Rivermonad.Wayland.Protocol
     Rivermonad.Wayland.Wire
-  other-modules:    Paths_rivermonad
+  other-modules:    Paths_rivermonad, Rivermonad.DropPreview
   c-sources:        cbits/rivermonad.c
   pkgconfig-depends: xkbcommon, pangocairo
   extra-libraries:  m
@@ -139,3 +139,11 @@ test-suite stackset
   hs-source-dirs:   tests
   default-language: GHC2021
   build-depends:    base, containers, rivermonad
+
+test-suite ipc
+  import:           warnings
+  type:             exitcode-stdio-1.0
+  main-is:          IPCTests.hs
+  hs-source-dirs:   tests
+  default-language: GHC2021
+  build-depends:    base, bytestring, directory, filepath, network, text, unix, rivermonad

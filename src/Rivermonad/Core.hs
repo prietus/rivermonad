@@ -159,11 +159,13 @@ data WindowInfo = WindowInfo
   , wiMaxSize    :: !(Int, Int)        -- ^ 0 = no preference
   , wiDims       :: !(Maybe (Int, Int)) -- ^ actual size reported by the compositor
   , wiDecoration :: !Word
+  , wiHidden     :: !Bool               -- ^ river hide/show state, initially shown
   , wiManaged    :: !Bool               -- ^ already went through the manage hook
   , wiProposed   :: !(Maybe (Int, Int)) -- ^ last proposed size, to avoid resending
   , wiTiled      :: !(Maybe Word)       -- ^ last set_tiled edges sent
   , wiFullscreen :: !(Maybe ObjectId)   -- ^ output it is currently fullscreen on
   , wiDecoSent   :: !(Maybe Bool)       -- ^ last use_ssd (True) / use_csd (False) sent
+  , wiBordersSent :: !(Maybe (Int, (Word32, Word32, Word32, Word32))) -- ^ last border width and RGBA sent
   , wiGeom       :: !(Maybe Rectangle)  -- ^ last placement, borders included
   , wiAsync      :: !Bool               -- ^ the window prefers tearing (async presentation)
   , wiPid        :: !(Maybe Int)        -- ^ pid of the process that made it (unreliable: may be reused)
@@ -177,8 +179,8 @@ emptyWindowInfo :: ObjectId -> WindowInfo
 emptyWindowInfo node = WindowInfo
   { wiNode = node, wiAppId = "", wiTitle = "", wiIdentifier = "", wiParent = Nothing
   , wiMinSize = (0, 0), wiMaxSize = (0, 0), wiDims = Nothing, wiDecoration = 3
-  , wiManaged = False, wiProposed = Nothing, wiTiled = Nothing, wiFullscreen = Nothing
-  , wiDecoSent = Nothing, wiGeom = Nothing, wiAsync = False, wiPid = Nothing, wiFxSent = Nothing, wiOpacity = Nothing }
+  , wiHidden = False, wiManaged = False, wiProposed = Nothing, wiTiled = Nothing, wiFullscreen = Nothing
+  , wiDecoSent = Nothing, wiBordersSent = Nothing, wiGeom = Nothing, wiAsync = False, wiPid = Nothing, wiFxSent = Nothing, wiOpacity = Nothing }
 
 data OutputInfo = OutputInfo
   { oiPos        :: !(Maybe (Int, Int))
@@ -191,7 +193,7 @@ data OutputInfo = OutputInfo
   , oiScale      :: !Int                        -- ^ integer scale of the output (for what we draw)
   } deriving (Show)
 
-data DragKind = DragMove | DragResize deriving (Show, Eq)
+data DragKind = DragMove | DragResize | DragSwap WorkspaceId | DragInsert WorkspaceId deriving (Show, Eq)
 
 data Drag = Drag
   { dragKind   :: !DragKind

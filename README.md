@@ -410,3 +410,21 @@ cabal test
 Protocol files come from river v0.5.0. To try it without leaving your current
 session, run river nested inside another Wayland compositor:
 `river -c 'rivermonad'` from a terminal.
+
+### Reordering tiles with the mouse
+
+Bind `mouseInsertWindow` with `additionalMouseBindings` from
+`Rivermonad.Util.EZConfig`:
+
+```haskell
+main = rivermonad $ def `additionalMouseBindings`
+  [ ((mod4Mask, button1), mouseInsertWindow) ]
+```
+
+Drag a tiled window over another tile on the same workspace. Drop near the
+left or top to insert before it, right or bottom to insert after it, or in
+the centre to swap. A uniform translucent fill covers the dragged window's
+predicted destination, including layout spacing. It uses the focused border
+colour at 80% of its configured opacity and ignores pointer input.
+Release over a gap to cancel. Floating windows still move freely.
+Bind `mouseSwapWindow` for swap only.

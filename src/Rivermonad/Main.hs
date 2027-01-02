@@ -216,7 +216,7 @@ runWM cfg = do
         , tabBars = M.empty, tabDecos = M.empty }
 
   debug <- maybe False (`notElem` ["", "0"]) <$> lookupEnv "RIVERMONAD_DEBUG"
-  r <- E.try (runX xconf st0 (mainLoop debug c ch))
+  r <- E.try (runX xconf st0 (withFrameTimer (mainLoop debug c ch)))
   case r of
     Left RestartNow -> do
       void (E.try (removeFile pf) :: IO (Either E.IOException ()))
