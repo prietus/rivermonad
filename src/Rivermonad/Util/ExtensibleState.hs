@@ -34,6 +34,8 @@ put :: forall a. ExtensionClass a => a -> X ()
 put v = C.modify $ \s ->
   s { extensibleState = M.insert (key (Proxy @a)) (Right (extensionType v)) (extensibleState s) }
 
+-- Allow GHC to share the type-specific key across repeated lookups.
+{-# INLINE get #-}
 get :: forall a. ExtensionClass a => X a
 get = do
   v <- C.gets (M.lookup (key (Proxy @a)) . extensibleState)
