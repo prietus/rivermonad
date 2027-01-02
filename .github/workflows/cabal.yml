@@ -1,0 +1,53 @@
+name: Cabal
+
+on:
+  push:
+    branches: [main, 'integration/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cabal-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: GHC ${{ matrix.ghc }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        ghc: ['9.8.4', '9.12.2']
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Check generated Wayland bindings
+        run: |
+          sh tools/regen.sh
+          git diff --exit-code -- src/Rivermonad/Wayland/Protocol.hs
+
+      - name: Install native dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends pkg-config libxkbcommon-dev libpango1.0-dev libcairo2-dev
+
+      - uses: haskell-actions/setup@v2
+        with:
+          ghc-version: ${{ matrix.ghc }}
+          cabal-version: '3.12.1.0'
+          cabal-update: true
+
+      - name: Build library, executable and tests
+        run: cabal build all --enable-tests
+
+      - name: Run test suites
+        run: cabal test all --test-show-details=direct
+
+      - name: Compile the example configuration
+        run: cabal exec -- ghc -package rivermonad -fno-code examples/rivermonad.hs
