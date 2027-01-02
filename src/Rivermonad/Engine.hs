@@ -16,7 +16,7 @@ module Rivermonad.Engine
 import Control.Concurrent (MVar, forkIO, killThread, newEmptyMVar, takeMVar, threadDelay, tryPutMVar)
 import Control.Concurrent.Chan (Chan, writeChan)
 import qualified Control.Exception as E
-import Control.Monad (filterM, forM, forM_, forever, unless, when, void)
+import Control.Monad (filterM, forM, forM_, unless, when, void)
 import qualified Data.ByteString.Char8 as BC
 import Data.Char (digitToInt, isHexDigit)
 import Data.List (elemIndex, isInfixOf, sortOn)
@@ -967,7 +967,8 @@ animAt :: AnimationConfig -> Double -> Anim -> (Int, Int)
 animAt ac now a = (go (fst (anFrom a)) (fst (anTo a)), go (snd (anFrom a)) (snd (anTo a)))
   where
     t = animProgress ac now a
-    e = 1 - (1 - t) ^ (3 :: Int)
+    e | isJust (anClip a) = t * t * (3 - 2 * t)
+      | otherwise = 1 - (1 - t) ^ (3 :: Int)
     go from to = from + round (fromIntegral (to - from) * e :: Double)
 
 -- | Keep a sliding window inside its screen, so it does not show on the
@@ -1000,12 +1001,25 @@ withFrameTimer action = do
     Just _ -> do
       st <- get
       requests <- io newEmptyMVar
-      let worker = forever $ takeMVar requests >>= frameTick (inputs conf)
+      let worker = frameLoop (inputs conf) requests Nothing
       (result, st') <- io $ E.bracket (forkIO worker) killThread $ \_ ->
         runX conf st (XS.put (FrameTimer (Just requests)) >> action)
       put st'
       XS.put (FrameTimer Nothing)
       pure result
+
+-- Keep the phase across requests, without ticking while idle or replaying missed frames.
+frameLoop :: Chan Input -> MVar Int -> Maybe (Int, Double) -> IO ()
+frameLoop ch requests previous = do
+  fps <- takeMVar requests
+  now <- getMonotonicTime
+  let period = 1 / fromIntegral fps
+      target = case previous of
+        Just (rate, deadline) | rate == fps && now >= deadline && now < deadline + period ->
+          deadline + period
+        _ -> now + period
+  frameTick ch (max 1 (ceiling ((target - now) * 1000000)))
+  frameLoop ch requests (Just (fps, target))
 
 frameTick :: Chan Input -> Int -> IO ()
 frameTick ch delay = do
@@ -1024,14 +1038,14 @@ scheduleAnimationFrame (ac, now) = do
   scheduled <- gets animTick
   when (active && not scheduled) $ do
     modify $ \s -> s { animTick = True }
-    let delay = 1000000 `div` max 1 (animFps ac)
+    let fps = max 1 (min 1000000 (animFps ac))
     FrameTimer timer <- XS.get
     case timer of
-      Just requests -> void $ io $ tryPutMVar requests delay
+      Just requests -> void $ io $ tryPutMVar requests fps
       Nothing -> do
         -- Standalone users of handleEvent may not run the session wrapper.
         ch <- asks inputs
-        void $ io $ forkIO (frameTick ch delay)
+        void $ io $ forkIO (frameTick ch (1000000 `div` fps))
 
 ------------------------------------------------------------------------------
 -- Render sequence
