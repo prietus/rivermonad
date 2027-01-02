@@ -3,6 +3,7 @@
 -- pushes the window set to river at the end of every manage sequence.
 module Rivermonad.Engine
   ( handleEvent
+  , withFrameTimer
   , requestRestart
   , saveRestartState
   , loadRestartState
@@ -12,10 +13,10 @@ module Rivermonad.Engine
   , applyRestoredLayouts
   ) where
 
-import Control.Concurrent (forkIO, threadDelay)
-import Control.Concurrent.Chan (writeChan)
+import Control.Concurrent (MVar, forkIO, killThread, newEmptyMVar, takeMVar, threadDelay, tryPutMVar)
+import Control.Concurrent.Chan (Chan, writeChan)
 import qualified Control.Exception as E
-import Control.Monad (filterM, forM, forM_, unless, when, void)
+import Control.Monad (filterM, forM, forM_, forever, unless, when, void)
 import qualified Data.ByteString.Char8 as BC
 import Data.Char (digitToInt, isHexDigit)
 import Data.List (elemIndex, isInfixOf, sortOn)
@@ -985,6 +986,32 @@ unclip w = do
   alive <- gets (M.member w . windowInfo)
   when (v >= 2 && alive) $ io (riverWindowV1SetClipBox c w 0 0 0 0)
 
+-- | One sleeping worker per animated session. No periodic wakeups while idle.
+newtype FrameTimer = FrameTimer (Maybe (MVar Int))
+
+instance ExtensionClass FrameTimer where
+  initialValue = FrameTimer Nothing
+
+withFrameTimer :: X a -> X a
+withFrameTimer action = do
+  conf <- ask
+  case animations (config conf) of
+    Nothing -> action
+    Just _ -> do
+      st <- get
+      requests <- io newEmptyMVar
+      let worker = forever $ takeMVar requests >>= frameTick (inputs conf)
+      (result, st') <- io $ E.bracket (forkIO worker) killThread $ \_ ->
+        runX conf st (XS.put (FrameTimer (Just requests)) >> action)
+      put st'
+      XS.put (FrameTimer Nothing)
+      pure result
+
+frameTick :: Chan Input -> Int -> IO ()
+frameTick ch delay = do
+  threadDelay delay
+  writeChan ch (InRun (modify (\s -> s { animTick = False })))
+
 -- | While something is moving, ask for another manage sequence one frame
 -- from now; movements nobody advanced for a while (a window that went
 -- fullscreen, say) are dropped so the frames stop.
@@ -997,10 +1024,14 @@ scheduleAnimationFrame (ac, now) = do
   scheduled <- gets animTick
   when (active && not scheduled) $ do
     modify $ \s -> s { animTick = True }
-    ch <- asks inputs
-    void $ io $ forkIO $ do
-      threadDelay (1000000 `div` max 1 (animFps ac))
-      writeChan ch (InRun (modify (\s -> s { animTick = False })))
+    let delay = 1000000 `div` max 1 (animFps ac)
+    FrameTimer timer <- XS.get
+    case timer of
+      Just requests -> void $ io $ tryPutMVar requests delay
+      Nothing -> do
+        -- Standalone users of handleEvent may not run the session wrapper.
+        ch <- asks inputs
+        void $ io $ forkIO (frameTick ch delay)
 
 ------------------------------------------------------------------------------
 -- Render sequence
