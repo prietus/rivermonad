@@ -6,7 +6,7 @@
 module Rivermonad.StackSet
   ( StackSet (..), Screen (..), Workspace (..), Stack (..), RationalRect (..)
   , new, view, greedyView, lookupWorkspace
-  , screens, workspaces, allWindows, currentTag
+  , screens, workspaces, allWindows, allWindowsSet, currentTag
   , peek, index, integrate, integrate', differentiate
   , focusUp, focusDown, focusUp', focusDown', focusMaster, focusWindow
   , swapUp, swapDown, swapMaster, shiftMaster, modify, modify'
@@ -18,6 +18,7 @@ module Rivermonad.StackSet
 import Prelude hiding (filter)
 import qualified Data.List as L
 import qualified Data.Map.Strict as M
+import qualified Data.Set as S
 import Data.Maybe (fromMaybe, isJust, listToMaybe)
 
 data StackSet i l a sid sd = StackSet
@@ -175,7 +176,15 @@ workspaces :: StackSet i l a s sd -> [Workspace i l a]
 workspaces s = workspace (current s) : map workspace (visible s) ++ hidden s
 
 allWindows :: Eq a => StackSet i l a s sd -> [a]
-allWindows = L.nub . concatMap (integrate' . stack) . workspaces
+allWindows = L.nub . windowList
+
+-- | All windows when stack order is irrelevant. The set already removes
+-- duplicates from windows copied to multiple workspaces.
+allWindowsSet :: Ord a => StackSet i l a s sd -> S.Set a
+allWindowsSet = S.fromList . windowList
+
+windowList :: StackSet i l a s sd -> [a]
+windowList = concatMap (integrate' . stack) . workspaces
 
 currentTag :: StackSet i l a s sd -> i
 currentTag = tag . workspace . current

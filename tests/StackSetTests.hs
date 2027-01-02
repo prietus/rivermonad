@@ -4,6 +4,7 @@ module Main (main) where
 import Control.Monad (unless)
 import Data.List (nub, sort)
 import qualified Data.Map as M
+import qualified Data.Set as S
 import System.Exit (exitFailure)
 
 import Rivermonad.Config (defaultConfig)
@@ -41,6 +42,7 @@ main = do
       s3 = W.view "2" s2
       s4 = W.greedyView "3" s3
       s5 = W.delete 3 (W.float 3 (W.RationalRect 0 0 1 1) s1)
+      copied = W.mapWorkspace (\w -> w { W.stack = W.differentiate [1, 2, 1] }) fresh
       tiles = tile (1 / 2) (Rectangle 0 0 1000 800) 1 3
       full = maybe [] (pureLayout (Tall 1 (3 / 100) (1 / 2) :: Tall Int) (Rectangle 0 0 100 100))
                        (W.differentiate [1, 2, 3 :: Int])
@@ -48,7 +50,9 @@ main = do
       mirrored = maybe [] (pureLayout (Tall 1 (3 / 100) (1 / 2) :: Tall Int) (Rectangle 0 0 100 100))
                        (W.differentiate [1, 2 :: Int])
   rs <- sequence
-    [ check "insertUp focuses the new window" (W.peek s1 == Just 1)
+    [ check "allWindowsSet agrees with allWindows across workspaces"
+        (all (\ws -> W.allWindowsSet ws == S.fromList (W.allWindows ws)) [fresh, s1, s2, s3, s4, s5, copied])
+    , check "insertUp focuses the new window" (W.peek s1 == Just 1)
     , check "insertUp keeps windows unique" (invariant s1 && length (W.index s1) == 5)
     , check "shift moves the focused window" (W.findTag 1 s2 == Just "2" && W.peek s2 /= Just 1)
     , check "view switches screens for visible workspaces" (W.currentTag s3 == "2" && W.screen (W.current s3) == 1)
