@@ -689,10 +689,11 @@ applyManage = do
           order' = filter (`S.notMember` fs) order ++ filter (`S.member` fs) order
       infos <- gets windowInfo
       io $ forM_ order' $ \w -> forM_ (M.lookup w infos) (riverNodeV1PlaceTop c . wiNode)
-      let hiddenHere = [ w | w <- allW, M.notMember w flt, S.notMember w shownTiled ]
+      let visible w = M.member w flt || S.member w shownTiled
+          hiddenHere = filter (not . visible) allW
       io $ mapM_ (riverWindowV1Hide c) hiddenHere
       mapM_ forgetPos hiddenHere
-      pure (filter (`notElem` hiddenHere) allW)) (W.screens ws)
+      pure (if null hiddenHere then allW else filter visible allW)) (W.screens ws)
 
     -- Windows on hidden workspaces.
     let visSet = S.fromList visibleWins
