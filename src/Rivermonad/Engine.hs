@@ -673,9 +673,10 @@ applyManage = do
           ac <- anim
           pt <- M.lookup (sdOutput (W.screenDetail scr)) prevTags
           let t = W.tag (W.workspace scr)
+          if pt == t || not (animWorkspaces ac) then Nothing else pure ()
           i <- elemIndex pt tags
           j <- elemIndex t tags
-          if animWorkspaces ac && i /= j
+          if i /= j
             then Just (pt, (if j > i then 1 else -1) * rect_width (sdRect (W.screenDetail scr)))
             else Nothing
         -- window -> (how far it goes, the screen it leaves)
@@ -694,8 +695,11 @@ applyManage = do
             (Nothing, Just ac) | animOpen ac > 0 || (animFade ac && canFade) -> Just ((0, animOpen ac), Nothing)
             _ -> Nothing
           allW = W.integrate' (W.stack wsp)
-          floats = [ (w, fromRationalRect (sdRect sd) rr) | w <- allW, Just rr <- [M.lookup w flt] ]
-          tiledWs = wsp { W.stack = W.stack wsp >>= W.filter (`M.notMember` flt) }
+          -- No floating windows: reuse the original zipper, including its focus.
+          floats | M.null flt = []
+                 | otherwise = [ (w, fromRationalRect (sdRect sd) rr) | w <- allW, Just rr <- [M.lookup w flt] ]
+          tiledWs | M.null flt = wsp
+                  | otherwise = wsp { W.stack = W.stack wsp >>= W.filter (`M.notMember` flt) }
       (tiled, ml') <- userCodeDef ([], Nothing) (runLayout tiledWs (sdRect sd))
       forM_ ml' $ \l' -> setLayoutOf (W.tag wsp) l'
       let
@@ -707,7 +711,8 @@ applyManage = do
       let order = map fst tiled
                   ++ filter (/= fromMaybe nullObject focused) (map fst floats)
                   ++ [ f | Just f <- [focused], f `elem` map fst floats ]
-          order' = filter (`S.notMember` fs) order ++ filter (`S.member` fs) order
+          order' | S.null fs = order
+                 | otherwise = filter (`S.notMember` fs) order ++ filter (`S.member` fs) order
       infos <- gets windowInfo
       let nodes = [ wiNode i | w <- order', Just i <- [M.lookup w infos] ]
           visible w = M.member w flt || S.member w shownTiled
