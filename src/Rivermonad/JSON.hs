@@ -13,7 +13,6 @@ module Rivermonad.JSON
 
 import qualified Data.ByteString as B
 import Data.Char (chr, isDigit, isHexDigit, ord)
-import Data.List (intercalate)
 import qualified Data.Text as T
 import qualified Data.Text.Encoding as TE
 import Numeric (readHex, showHex)
@@ -42,27 +41,37 @@ lookupKey _ _ = Nothing
 -- Encoding
 
 render :: JValue -> String
-render v = case v of
-  JNull -> "null"
-  JBool b -> if b then "true" else "false"
-  JNum n
-    | n == fromIntegral (round n :: Integer) -> show (round n :: Integer)
-    | otherwise -> show n
-  JStr s -> renderString s
-  JArr xs -> "[" ++ intercalate "," (map render xs) ++ "]"
-  JObj kvs -> "{" ++ intercalate "," [ renderString k ++ ":" ++ render x | (k, x) <- kvs ] ++ "}"
+render v = renderValue v ""
 
-renderString :: String -> String
-renderString s = "\"" ++ concatMap esc s ++ "\""
+-- Compose fragments so nesting does not repeatedly copy each JSON value.
+renderValue :: JValue -> ShowS
+renderValue v = case v of
+  JNull -> showString "null"
+  JBool b -> showString (if b then "true" else "false")
+  JNum n
+    | n == fromIntegral i -> shows i
+    | otherwise -> shows n
+    where i = round n :: Integer
+  JStr s -> renderString s
+  JArr xs -> showChar '[' . separated renderValue xs . showChar ']'
+  JObj kvs -> showChar '{' . separated field kvs . showChar '}'
+    where field (k, x) = renderString k . showChar ':' . renderValue x
+
+separated :: (a -> ShowS) -> [a] -> ShowS
+separated _ [] = id
+separated f (x:xs) = f x . foldr (\y rest -> showChar ',' . f y . rest) id xs
+
+renderString :: String -> ShowS
+renderString s = showChar '"' . foldr (\c rest -> esc c . rest) (showChar '"') s
   where
-    esc '"' = "\\\""
-    esc '\\' = "\\\\"
-    esc '\n' = "\\n"
-    esc '\r' = "\\r"
-    esc '\t' = "\\t"
+    esc '"' = showString "\\\""
+    esc '\\' = showString "\\\\"
+    esc '\n' = showString "\\n"
+    esc '\r' = showString "\\r"
+    esc '\t' = showString "\\t"
     esc c
-      | ord c < 0x20 = "\\u" ++ pad4 (showHex (ord c) "")
-      | otherwise = [c]
+      | ord c < 0x20 = showString ("\\u" ++ pad4 (showHex (ord c) ""))
+      | otherwise = showChar c
     pad4 h = replicate (4 - length h) '0' ++ h
 
 renderUtf8 :: JValue -> B.ByteString

@@ -7,6 +7,7 @@ import qualified Data.Map as M
 import System.Exit (exitFailure)
 
 import Rivermonad.Config (defaultConfig)
+import qualified Rivermonad.JSON as J
 import Rivermonad.Keysym
 import Rivermonad.Layout
 import Rivermonad.Layout.Accordion (Accordion (..))
@@ -79,6 +80,10 @@ main = do
     , check "ResizableTall honours relative heights" (map (rect_height . snd) resizable == [800, 200, 600])
     , check "gapsWithEdge 1: one pixel between windows and to every edge" gapsOk
     , check "mirrorRect is an involution" (mirrorRect (mirrorRect (Rectangle 1 2 3 4)) == Rectangle 1 2 3 4)
+    , check "JSON preserves field order, separators, escaping and number formatting"
+        (J.render (J.obj [("a\"", J.JArr [J.JNull, J.JBool False, J.JNum 2, J.JNum (-0.5)])
+                         , ("b", J.str "中文😀\n\r\t\\\x1f"), ("c", J.obj []), ("d", J.JArr [])])
+          == "{\"a\\\"\":[null,false,2,-0.5],\"b\":\"中文😀\\n\\r\\t\\\\\\u001f\",\"c\":{},\"d\":[]}")
     ]
   unless (and rs) exitFailure
   where
