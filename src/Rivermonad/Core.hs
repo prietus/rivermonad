@@ -159,6 +159,7 @@ data WindowInfo = WindowInfo
   , wiMaxSize    :: !(Int, Int)        -- ^ 0 = no preference
   , wiDims       :: !(Maybe (Int, Int)) -- ^ actual size reported by the compositor
   , wiDecoration :: !Word
+  , wiHidden     :: !Bool               -- ^ river hide/show state, initially shown
   , wiManaged    :: !Bool               -- ^ already went through the manage hook
   , wiProposed   :: !(Maybe (Int, Int)) -- ^ last proposed size, to avoid resending
   , wiTiled      :: !(Maybe Word)       -- ^ last set_tiled edges sent
@@ -178,7 +179,7 @@ emptyWindowInfo :: ObjectId -> WindowInfo
 emptyWindowInfo node = WindowInfo
   { wiNode = node, wiAppId = "", wiTitle = "", wiIdentifier = "", wiParent = Nothing
   , wiMinSize = (0, 0), wiMaxSize = (0, 0), wiDims = Nothing, wiDecoration = 3
-  , wiManaged = False, wiProposed = Nothing, wiTiled = Nothing, wiFullscreen = Nothing
+  , wiHidden = False, wiManaged = False, wiProposed = Nothing, wiTiled = Nothing, wiFullscreen = Nothing
   , wiDecoSent = Nothing, wiBordersSent = Nothing, wiGeom = Nothing, wiAsync = False, wiPid = Nothing, wiFxSent = Nothing, wiOpacity = Nothing }
 
 data OutputInfo = OutputInfo

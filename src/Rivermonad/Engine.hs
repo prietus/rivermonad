@@ -644,8 +644,8 @@ applyManage = do
             when (wiBordersSent i /= Just borders) $ do
               let (r', g', b', a') = color
               io $ riverWindowV1SetBorders c w (if width > 0 then 15 else 0) (fi width) r' g' b' a'
-            io $ riverWindowV1Show c w
-            modifyInfo w (const i' { wiBordersSent = Just borders
+            when (wiHidden i) $ io (riverWindowV1Show c w)
+            modifyInfo w (const i' { wiHidden = False, wiBordersSent = Just borders
                                    , wiGeom = if isJust fsOut then wiGeom i else Just r })
             sendFx w
 
@@ -698,7 +698,7 @@ applyManage = do
       io $ forM_ order' $ \w -> forM_ (M.lookup w infos) (riverNodeV1PlaceTop c . wiNode)
       let visible w = M.member w flt || S.member w shownTiled
           hiddenHere = filter (not . visible) allW
-      io $ mapM_ (riverWindowV1Hide c) hiddenHere
+      mapM_ (hideWindow c) hiddenHere
       mapM_ forgetPos hiddenHere
       pure (if null hiddenHere then allW else filter visible allW)) (W.screens ws)
 
@@ -709,7 +709,7 @@ applyManage = do
       unless (S.member w visSet) $ do
         -- a window of a workspace that is sliding out stays until it is gone
         still <- slideOut (M.lookup w leaving) w
-        unless still $ io (riverWindowV1Hide c w) >> forgetPos w
+        unless still $ hideWindow c w >> forgetPos w
 
     -- Layer surfaces that don't pick an output (notifications, launchers,
     -- bars started without one) open on the focused screen.
@@ -906,6 +906,15 @@ sendFx w = do
           Just ac | animResizeFade ac -> riverFxV1SetResizeFade c fxo w (fi (max 0 (animDuration ac)))
           _ -> pure ()
       modifyInfo w (\i -> i { wiFxSent = Just want })
+
+-- | A window sliding out is still shown by river even after it leaves
+-- shownWindows. Track hide/show on the window itself until the slide ends.
+hideWindow :: Conn -> Window -> X ()
+hideWindow c w = do
+  info <- gets (M.lookup w . windowInfo)
+  forM_ info $ \i -> unless (wiHidden i) $ do
+    io (riverWindowV1Hide c w)
+    modifyInfo w (\x -> x { wiHidden = True })
 
 -- | A window that is hidden now: it has no position to slide from later.
 forgetPos :: Window -> X ()
