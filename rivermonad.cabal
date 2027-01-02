@@ -139,3 +139,11 @@ test-suite stackset
   hs-source-dirs:   tests
   default-language: GHC2021
   build-depends:    base, containers, rivermonad
+
+test-suite ipc
+  import:           warnings
+  type:             exitcode-stdio-1.0
+  main-is:          IPCTests.hs
+  hs-source-dirs:   tests
+  default-language: GHC2021
+  build-depends:    base, bytestring, directory, filepath, network, text, unix, rivermonad

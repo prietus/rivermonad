@@ -33,6 +33,8 @@ import qualified Data.ByteString as B
 import qualified Data.ByteString.Char8 as BC
 import Data.IORef
 import Data.Maybe (fromMaybe)
+import qualified Data.Text as T
+import qualified Data.Text.Encoding as TE
 import qualified Network.Socket as NS
 import qualified Network.Socket.ByteString as NSB
 import System.Directory (doesPathExist, removeFile)
@@ -240,7 +242,7 @@ runIPCClient req = do
   path <- ipcSocketPath
   r <- E.try $ E.bracket (NS.socket NS.AF_UNIX NS.Stream NS.defaultProtocol) NS.close $ \s -> do
     NS.connect s (NS.SockAddrUnix path)
-    NSB.sendAll s (BC.pack (req ++ "\n"))
+    NSB.sendAll s (TE.encodeUtf8 (T.pack (req ++ "\n")))
     let loop = do
           chunk <- NSB.recv s 4096
           unless (B.null chunk) $ do
