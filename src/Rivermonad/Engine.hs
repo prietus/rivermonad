@@ -601,6 +601,9 @@ reorderRestored = do
 applyManage :: X ()
 applyManage = do
   have <- gets haveScreens
+  anim <- asks (animations . config)
+  -- Sample once so movement and opacity agree across windows and outputs.
+  frame <- traverse (\ac -> (ac,) <$> io getMonotonicTime) anim
   -- Layout modifiers (e.g. noBorders) set these again while laying out.
   modify $ \s -> s { borderWidths = M.empty, tabBars = M.empty }
   when have $ do
@@ -644,7 +647,7 @@ applyManage = do
                   io (riverWindowV1SetTiled c w (fi edges))
                 unless (S.member w centre && not tiled) $ do
                   shown <- gets (M.lookup w . shownPos)
-                  p@(px, py) <- animatedPos enter w shown (rx + bw, ry + bw)
+                  p@(px, py) <- animatedPos frame enter w shown (rx + bw, ry + bw)
                   -- exit_fullscreen invalidates the position even if it did not move.
                   when (wasFs || shown /= Just p) $
                     io (riverNodeV1SetPosition c (wiNode i) (fi px) (fi py))
@@ -658,11 +661,10 @@ applyManage = do
             when (wiHidden i) $ io (riverWindowV1Show c w)
             modifyInfo w (const i' { wiHidden = False, wiBordersSent = Just borders
                                    , wiGeom = if isJust fsOut then wiGeom i else Just r })
-            sendFx w
+            sendFx frame w
 
     -- Workspaces that changed on a screen slide: the new one in from the
     -- side its name is on in the list, the old one out the other way.
-    anim <- asks (animations . config)
     canFade <- asks (isJust . gFx . globals)
     prevTags <- gets shownTags
     tags <- userWorkspaces
@@ -726,7 +728,7 @@ applyManage = do
     forM_ (concatMap (W.integrate' . W.stack) (W.hidden ws)) $ \w ->
       unless (S.member w visSet) $ do
         -- a window of a workspace that is sliding out stays until it is gone
-        still <- slideOut (M.lookup w leaving) w
+        still <- slideOut frame (M.lookup w leaving) w
         unless still $ hideWindow c w >> forgetPos w
 
     -- Layer surfaces that don't pick an output (notifications, launchers,
@@ -745,7 +747,7 @@ applyManage = do
         io $ maybe (riverSeatV1ClearFocus c s) (riverSeatV1FocusWindow c s) focused
         modify $ \st -> st { seats = M.adjust (\x -> x { siFocused = Just focused }) s (seats st) }
 
-  scheduleAnimationFrame
+  forM_ frame scheduleAnimationFrame
   -- Remember where the pointer was when this layout was applied.
   modifySeats (\si -> si { siPosAtLayout = siPointerPos si })
   updatePresentation
@@ -778,17 +780,17 @@ updatePresentation = do
 ------------------------------------------------------------------------------
 -- Animations
 
+type AnimationFrame = (AnimationConfig, Double)
+
 -- | Where to draw a window now, given where it belongs. A window that was
 -- drawn somewhere else slides from there; one that is new on the screen
 -- comes from @enter@ (an offset, and the screen to stay inside) if given.
 -- Called on every manage sequence, so a moving window advances with time.
-animatedPos :: Maybe ((Int, Int), Maybe Rectangle) -> Window -> Maybe (Int, Int) -> (Int, Int) -> X (Int, Int)
-animatedPos enter w shown target = do
-  mac <- asks (animations . config)
+animatedPos :: Maybe AnimationFrame -> Maybe ((Int, Int), Maybe Rectangle) -> Window -> Maybe (Int, Int) -> (Int, Int) -> X (Int, Int)
+animatedPos frame enter w shown target = do
   dragging <- gets (maybe False ((== w) . dragWindow) . drag)
-  case mac of
-    Just ac | not dragging -> do
-      now <- io getMonotonicTime
+  case frame of
+    Just (ac, now) | not dragging -> do
       ma <- gets (M.lookup w . anims)
       fades <- asks (isJust . gFx . globals)
       let fade = if animFade ac && fades then 1 else 0
@@ -825,27 +827,26 @@ animatedPos enter w shown target = do
 -- | A window on a workspace that is no longer shown: if its workspace is
 -- sliding out (@Just@ how far and off which screen), move it one more step
 -- and say it is still on its way; False once it is gone (or does not slide).
-slideOut :: Maybe ((Int, Int), Rectangle) -> Window -> X Bool
-slideOut start w = do
-  mac <- asks (animations . config)
+slideOut :: Maybe AnimationFrame -> Maybe ((Int, Int), Rectangle) -> Window -> X Bool
+slideOut Nothing _ _ = pure False
+slideOut frame@(Just (ac, now)) start w = do
   ma <- gets (M.lookup w . anims)
   shown <- gets (M.lookup w . shownPos)
   minfo <- gets (M.lookup w . windowInfo)
-  now <- io getMonotonicTime
   let a' = case (ma, start, shown) of
         (Just a, _, _) | anLeaving a -> Just a
         -- it starts leaving from where it is drawn now
         (_, Just ((dx, dy), clip), Just (x, y)) ->
-          Just (Anim (x, y) (x + dx, y + dy) now False True (Just clip) (if maybe False animFade mac then -1 else 0))
+          Just (Anim (x, y) (x + dx, y + dy) now False True (Just clip) (if animFade ac then -1 else 0))
         _ -> Nothing
-  case (mac, a', minfo) of
-    (Just ac, Just a, Just i) | animProgress ac now a < 1 -> do
+  case (a', minfo) of
+    (Just a, Just i) | animProgress ac now a < 1 -> do
       let p = animAt ac now a
       c <- asks conn
       io (riverNodeV1SetPosition c (wiNode i) (fi (fst p)) (fi (snd p)))
       modify $ \s -> s { anims = M.insert w a (anims s), shownPos = M.insert w p (shownPos s) }
       clipTo (anClip a) w p
-      sendFx w
+      sendFx frame w
       pure True
     _ -> pure False
 
@@ -861,8 +862,8 @@ forgetFxSent = modify $ \s -> s { windowInfo = M.map (\i -> i { wiFxSent = Nothi
 -- | Tell river-fx how to draw a window, if it changed: its opacity (the
 -- configured one, times how far a fade has got), its corner radius and the
 -- blur behind it. Nothing on plain river.
-sendFx :: Window -> X ()
-sendFx w = do
+sendFx :: Maybe AnimationFrame -> Window -> X ()
+sendFx frame w = do
   fx <- asks (gFx . globals)
   cfg <- asks config
   forM_ fx $ \fxo -> do
@@ -870,14 +871,13 @@ sendFx w = do
     isFs <- gets (S.member w . fullscreen)
     ma <- gets (M.lookup w . anims)
     own <- gets (\s -> M.lookup w (windowInfo s) >>= wiOpacity)
-    now <- io getMonotonicTime
     live <- gets liveFx
     let (ec, shadowCfg) = effectiveEffects live cfg
         byFocus = maybe 1 (\e -> if Just w == focused then fxActiveOpacity e else fxInactiveOpacity e) ec
-        eased a ac = let t = animProgress ac now a in 1 - (1 - t) ^ (3 :: Int)
-        factor = case (ma, animations cfg) of
-          (Just a, Just ac) | anFade a > 0 -> eased a ac
-                            | anFade a < 0 -> 1 - eased a ac
+        factor = case (ma, frame) of
+          (Just a, Just (ac, now)) | anFade a /= 0 ->
+            let eased = 1 - (1 - animProgress ac now a) ^ (3 :: Int)
+            in if anFade a > 0 then eased else 1 - eased
           _ -> 1
         -- a fullscreen window is opaque: nothing shows behind it anyway
         op = if isFs then 1 else max 0 (min 1 (fromMaybe byFocus own * factor))
@@ -975,22 +975,19 @@ unclip w = do
 -- | While something is moving, ask for another manage sequence one frame
 -- from now; movements nobody advanced for a while (a window that went
 -- fullscreen, say) are dropped so the frames stop.
-scheduleAnimationFrame :: X ()
-scheduleAnimationFrame = do
-  mac <- asks (animations . config)
-  forM_ mac $ \ac -> do
-    now <- io getMonotonicTime
-    stale <- gets (M.keys . M.filter (\a -> (now - anStart a) * 1000 > fromIntegral (animDuration ac) + 500) . anims)
-    mapM_ (\w -> gets (M.lookup w . anims) >>= \a -> forM_ (a >>= anClip) (const (unclip w))) stale
-    modify $ \s -> s { anims = foldr M.delete (anims s) stale }
-    active <- gets (not . M.null . anims)
-    scheduled <- gets animTick
-    when (active && not scheduled) $ do
-      modify $ \s -> s { animTick = True }
-      ch <- asks inputs
-      void $ io $ forkIO $ do
-        threadDelay (1000000 `div` max 1 (animFps ac))
-        writeChan ch (InRun (modify (\s -> s { animTick = False })))
+scheduleAnimationFrame :: AnimationFrame -> X ()
+scheduleAnimationFrame (ac, now) = do
+  stale <- gets (M.keys . M.filter (\a -> (now - anStart a) * 1000 > fromIntegral (animDuration ac) + 500) . anims)
+  mapM_ (\w -> gets (M.lookup w . anims) >>= \a -> forM_ (a >>= anClip) (const (unclip w))) stale
+  modify $ \s -> s { anims = foldr M.delete (anims s) stale }
+  active <- gets (not . M.null . anims)
+  scheduled <- gets animTick
+  when (active && not scheduled) $ do
+    modify $ \s -> s { animTick = True }
+    ch <- asks inputs
+    void $ io $ forkIO $ do
+      threadDelay (1000000 `div` max 1 (animFps ac))
+      writeChan ch (InRun (modify (\s -> s { animTick = False })))
 
 ------------------------------------------------------------------------------
 -- Render sequence
@@ -1008,8 +1005,10 @@ renderBody = do
   -- A movement starts when its first frame is drawn, which is now: river
   -- may have waited for windows to redraw since the manage sequence that
   -- created it, and that wait must not eat the beginning.
-  now <- io getMonotonicTime
-  modify $ \s -> s { anims = M.map (\a -> if anStarted a then a else a { anStart = now, anStarted = True }) (anims s) }
+  active <- gets (not . M.null . anims)
+  when active $ do
+    now <- io getMonotonicTime
+    modify $ \s -> s { anims = M.map (\a -> if anStarted a then a else a { anStart = now, anStarted = True }) (anims s) }
   -- A presentation hint arrives right before a render sequence.
   updatePresentation
   c <- asks conn
